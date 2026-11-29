@@ -24,9 +24,9 @@ public class ModRecipeProvider extends RecipeProvider {
     @Override
     protected void buildRecipes(@NotNull RecipeOutput output) {
         output.accept(
-                modLoc("vakpak_upgrade/damage"),
-                new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.WATER_BUCKET)), ModUpgradeTypes.LIQUID_SLOT, 1),
-                null // без advancement
+                modLoc("vakpak_upgrade/liquid_slot"),
+                new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.WATER_BUCKET)), ModUpgradeTypes.LIQUID_SLOT, 1, List.of()),
+                null
         );
     }
 }

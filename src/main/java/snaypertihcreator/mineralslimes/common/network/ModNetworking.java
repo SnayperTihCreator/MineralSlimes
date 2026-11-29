@@ -2,21 +2,14 @@ package snaypertihcreator.mineralslimes.common.network;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import snaypertihcreator.mineralslimes.MineralSlimes;
-import snaypertihcreator.mineralslimes.common.ModDataComponents;
-import snaypertihcreator.mineralslimes.common.ModTags;
-import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
-import snaypertihcreator.mineralslimes.common.blocks.InductorBlock;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakInventory;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 
@@ -52,10 +45,10 @@ public class ModNetworking {
             VakPakInventory inv = VakPakItem.refreshInventory(stack);
             if (payload.delta() > 0) inv.selectNext();
             else inv.selectPrev();
-            stack.set(ModDataComponents.VAKPAK_INVENTORY, inv);
 
-            stack.set(ModDataComponents.VAKPAK_STATE, VakPakItem.VakPakState.SLOT_CHANGE);
-            stack.set(ModDataComponents.VAKPAK_STATE_TICK, player.level().getGameTime());
+            VakPakItem.INVENTORY.set(stack, inv);
+            VakPakItem.STATE.set(stack, VakPakItem.VakPakState.SLOT_CHANGE);
+            VakPakItem.STATE_TICK.set(stack, player.level().getGameTime());
         });
     }
 

@@ -69,6 +69,8 @@ public class ModEnLangProvider extends LanguageProvider {
         add(ModSlimes.PINK.slimeType().displayName(), "Pink Slime");
         add(ModSlimes.ROCKY.slimeType().displayName(), "Rocky Slime");
         add(ModSlimes.TUBBY.slimeType().displayName(), "Tubby Slime");
+        add(ModSlimes.QUANTUM.slimeType().displayName(), "Quantum Slime");
+        add(ModSlimes.PUDDLE.slimeType().displayName(), "Pubble Slime");
 
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Plorts");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Slimes");

@@ -22,10 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 import snaypertihcreator.mineralslimes.MineralSlimes;
-import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
-import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakInventory;
-import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
+import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
 import snaypertihcreator.mineralslimes.common.network.VakPakPayload;
 
 import java.util.Set;
@@ -98,8 +96,7 @@ public class VakPakHud {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof VakPakItem)) return;
 
-        VakPakInventory inv = VakPakItem.getInventory(stack);
-        inv.updateForUpgrades(stack.getOrDefault(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades.EMPTY));
+        InventoryLikes.VakPakInventoryView inv = VakPakItem.getInventory(stack);
 
         int count = inv.size();
         int sel = inv.selectedIndex();

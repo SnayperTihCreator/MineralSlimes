@@ -4,14 +4,16 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public final class VakPakUpgrades {
+public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable{
 
     public static final VakPakUpgrades EMPTY = new VakPakUpgrades(Map.of());
 
@@ -49,24 +51,41 @@ public final class VakPakUpgrades {
         this.upgrades = new HashMap<>(upgrades);
     }
 
-    public Map<VakPakUpgradeType, VakPakUpgrade> entries() {
+    public VakPakUpgrades(@NotNull VakPakUpgrades other) {
+        this.upgrades = new HashMap<>();
+
+        other.upgrades.forEach((type, upgrade) ->
+                this.upgrades.put(type, new VakPakUpgrade(type, upgrade.getLevel())));
+    }
+
+    @Contract(pure = true)
+    public @NotNull @UnmodifiableView Map<VakPakUpgradeType, VakPakUpgrade> entries() {
         return Collections.unmodifiableMap(upgrades);
     }
 
-    public int level(VakPakUpgradeLike typeLike) {
-        VakPakUpgrade u = upgrades.get(typeLike.getType());
-        return u == null ? 0 : u.getLevel();
+    public int level(@NotNull VakPakUpgradeLike type) {
+        VakPakUpgrade upgrade = upgrades.get(type.getType());
+        return upgrade == null ? 0 : upgrade.getLevel();
     }
 
-    public boolean has(VakPakUpgradeLike type) { return level(type) > 0; }
-    public boolean isMaxed(VakPakUpgradeType type) { return level(type) >= type.maxLevel(); }
+    public boolean has(VakPakUpgradeLike type) {
+        return level(type) > 0;
+    }
+
+    public boolean isMaxed(VakPakUpgradeType type) {
+        return level(type) >= type.maxLevel();
+    }
 
     public VakPakUpgrades withLevel(VakPakUpgradeLike type, int newLevel) {
-        VakPakUpgrade up = upgrades.get(type.getType());
-        VakPakUpgrade next = up == null ? new VakPakUpgrade(type.getType(), newLevel) : up.withLevel(newLevel);
-        Map<VakPakUpgradeType, VakPakUpgrade> copy = new HashMap<>(upgrades);
-        copy.put(type.getType(), next);
-        return new VakPakUpgrades(copy);
+        VakPakUpgrade upgrade = upgrades.get(type.getType());
+
+        if (upgrade == null) {
+            upgrades.put(type.getType(), new VakPakUpgrade(type.getType(), newLevel));
+        } else {
+            upgrade.setLevel(newLevel);
+        }
+
+        return this;
     }
 
     public VakPakUpgrades addLevel(VakPakUpgradeLike type) {
@@ -74,13 +93,14 @@ public final class VakPakUpgrades {
     }
 
     public VakPakUpgrades reset(VakPakUpgradeType type) {
-        if (!upgrades.containsKey(type)) return this;
-        Map<VakPakUpgradeType, VakPakUpgrade> copy = new HashMap<>(upgrades);
-        copy.remove(type);
-        return new VakPakUpgrades(copy);
+        upgrades.remove(type);
+        return this;
     }
 
-    public VakPakUpgrades resetAll() { return EMPTY; }
+    public VakPakUpgrades resetAll() {
+        upgrades.clear();
+        return this;
+    }
 
     @Override
     public boolean equals(Object o) {

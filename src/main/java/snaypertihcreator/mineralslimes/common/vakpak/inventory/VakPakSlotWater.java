@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.entity.WaterBullet;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
@@ -40,8 +42,12 @@ public final class VakPakSlotWater extends VakPakSlot {
     public VakPakSlotWater(int millibuckets) {
         this.millibuckets = Math.clamp(millibuckets, 0, CAPACITY_MB);
     }
+    public VakPakSlotWater() {
+        this(0);
+    }
 
-    private static VakPakSlotWater read(Optional<Integer> mb, Optional<Integer> legacyBuckets) {
+    @Contract("_, _ -> new")
+    private static @NotNull VakPakSlotWater read(@NotNull Optional<Integer> mb, Optional<Integer> legacyBuckets) {
         if (mb.isPresent()) return new VakPakSlotWater(mb.get());
         if (legacyBuckets.isPresent()) return new VakPakSlotWater(legacyBuckets.get() * BUCKET_MB);
         return new VakPakSlotWater(0);
@@ -56,10 +62,9 @@ public final class VakPakSlotWater extends VakPakSlot {
     public boolean isFull() { return millibuckets >= CAPACITY_MB; }
     public boolean canShoot() { return millibuckets >= SHOOT_COST_MB; }
 
-    public int addMillibuckets(int amount) {
+    public void addMillibuckets(int amount) {
         int added = Math.clamp(amount, 0, CAPACITY_MB - millibuckets);
         millibuckets += added;
-        return added;
     }
 
     @Override public VakPakSlotType getType() { return VakPakSlotType.WATER; }

@@ -25,6 +25,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
+import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
+import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
+import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakInventory;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
@@ -42,9 +45,9 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
@@ -77,7 +80,17 @@ public final class VakPakItem extends Item implements GeoItem {
     private static final double MOB_BLEND  = 0.4;
     private static final double ABSORB_DISTANCE = 0.75;
 
-    private static final Map<ItemStack, Long> LAST_SLOT_TICK = new IdentityHashMap<>();
+    private static final Map<ItemStack, Long> LAST_SLOT_TICK = new WeakHashMap<>();
+
+    public static final StackData<VakPakState> STATE =
+            new StackData<>(ModDataComponents.VAKPAK_STATE, () -> VakPakState.NORMAL);
+    public static final StackData<Long> STATE_TICK =
+            new StackData<>(ModDataComponents.VAKPAK_STATE_TICK, () -> -1L);
+    public static final MutableStackData<VakPakUpgrades> UPGRADES =
+            new MutableStackData<>(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades::new, () -> VakPakUpgrades.EMPTY);
+    public static final MutableStackData<VakPakInventory> INVENTORY =
+            new MutableStackData<>(ModDataComponents.VAKPAK_INVENTORY, VakPakInventory::new, VakPakInventory::new);
+
 
     public static final RawAnimation ANIM_SHOT = RawAnimation.begin().thenLoop("shot");
     public static final RawAnimation ANIM_USED = RawAnimation.begin().thenLoop("used");
@@ -92,17 +105,13 @@ public final class VakPakItem extends Item implements GeoItem {
     }
 
     public static VakPakInventory refreshInventory(ItemStack stack) {
-        VakPakUpgrades upgrades = stack.getOrDefault(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades.EMPTY);
-        VakPakInventory inventory = stack.getOrDefault(ModDataComponents.VAKPAK_INVENTORY, new VakPakInventory());
-        if (inventory.updateForUpgrades(upgrades)) {
-            stack.set(ModDataComponents.VAKPAK_INVENTORY, inventory);
-        }
-        return inventory;
+        VakPakUpgrades upgrades = UPGRADES.getOrDefault(stack);
+        INVENTORY.edit(stack, inventory -> inventory.updateForUpgrades(upgrades));
+        return INVENTORY.getOrDefault(stack);
     }
 
-    public static VakPakInventory getInventory(ItemStack stack) {
-        VakPakInventory saved = stack.get(ModDataComponents.VAKPAK_INVENTORY);
-        return saved != null ? saved : new VakPakInventory();
+    public static @NotNull InventoryLikes.VakPakInventoryView getInventory(@NotNull ItemStack stack) {
+        return INVENTORY.getOrDefault(stack);
     }
 
     public static void vacuumTick(@NotNull ServerPlayer player, @NotNull ItemStack stack) {
@@ -110,13 +119,12 @@ public final class VakPakItem extends Item implements GeoItem {
         if (level.isClientSide()) return;
 
         long now = level.getGameTime();
-        VakPakState cur = stack.getOrDefault(ModDataComponents.VAKPAK_STATE, VakPakState.NORMAL);
-        if (cur != VakPakState.USED) {
-            stack.set(ModDataComponents.VAKPAK_STATE, VakPakState.USED);
-        }
-        stack.set(ModDataComponents.VAKPAK_STATE_TICK, now);
+        VakPakState cur = STATE.getOrDefault(stack);
+        if (cur != VakPakState.USED) STATE.set(stack, VakPakState.USED);
 
-        VakPakUpgrades upgrades = stack.getOrDefault(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades.EMPTY);
+        STATE_TICK.set(stack, now);
+
+        VakPakUpgrades upgrades = UPGRADES.getOrDefault(stack);
         VakPakInventory inventory = refreshInventory(stack);
         boolean inventoryChanged = false;
 
@@ -137,7 +145,7 @@ public final class VakPakItem extends Item implements GeoItem {
                 if (inventory.tryVacuumEntity(entity, upgrades)) inventoryChanged = true;
         }
 
-        if (inventoryChanged) stack.set(ModDataComponents.VAKPAK_INVENTORY, inventory);
+        if (inventoryChanged) INVENTORY.set(stack, inventory);
     }
 
     private static boolean vacuumTargetedBlock(Level level, @NotNull Player player, VakPakInventory inventory, VakPakUpgrades upgrades) {
@@ -167,11 +175,11 @@ public final class VakPakItem extends Item implements GeoItem {
         return inventory.tryVacuumBlock(ctx, upgrades);
     }
 
-    public static void shoot(@NotNull Player player, ItemStack vakPakStack) {
+    public static void shoot(@NotNull Player player, ItemStack stack) {
         Level level = player.level();
         if (level.isClientSide()) return;
 
-        VakPakInventory inventory = refreshInventory(vakPakStack);
+        VakPakInventory inventory = refreshInventory(stack);
         VakPakSlot slot = inventory.peekSelected();
         if (slot.isEmpty()) return;
 
@@ -189,9 +197,9 @@ public final class VakPakItem extends Item implements GeoItem {
 
         if (slot.shoot(level, player, spawnPos, shootVec)) {
             if (slot.isEmpty()) inventory.clearSelected();
-            vakPakStack.set(ModDataComponents.VAKPAK_INVENTORY, inventory);
-            vakPakStack.set(ModDataComponents.VAKPAK_STATE, VakPakState.SHOT);
-            vakPakStack.set(ModDataComponents.VAKPAK_STATE_TICK, now);
+            INVENTORY.set(stack, inventory);
+            STATE.set(stack, VakPakState.SHOT);
+            STATE_TICK.set(stack, now);
         }
     }
 
@@ -231,7 +239,7 @@ public final class VakPakItem extends Item implements GeoItem {
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         if (flag.hasShiftDown()) {
-            VakPakUpgrades upgrades = stack.getOrDefault(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades.EMPTY);
+            VakPakUpgrades upgrades = UPGRADES.getOrDefault(stack);
             for (var upgrade: upgrades.entries().values()) tooltip.add(upgrade.display());
         }
         else tooltip.add(Component.translatable(LangKeys.ShiftInfo));
@@ -249,8 +257,8 @@ public final class VakPakItem extends Item implements GeoItem {
             ItemStack stack = state.getData(DataTickets.ITEMSTACK);
             if (stack == null) return PlayState.STOP;
 
-            VakPakState vps = stack.getOrDefault(ModDataComponents.VAKPAK_STATE, VakPakState.NORMAL);
-            long tick = stack.getOrDefault(ModDataComponents.VAKPAK_STATE_TICK, -1L);
+            VakPakState vps = STATE.getOrDefault(stack);
+            long tick = STATE_TICK.getOrDefault(stack);
 
             if (vps == VakPakState.SLOT_CHANGE) {
                 Long lastTick = LAST_SLOT_TICK.get(stack);

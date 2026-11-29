@@ -7,15 +7,13 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
-import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
-public final class VakPakInventory {
+public final class VakPakInventory implements InventoryLikes.VakPakInventoryMutable{
     public static final int MIN_SLOTS = 4;
 
     public static final Codec<VakPakInventory> CODEC = RecordCodecBuilder.create(inst -> inst.group(
@@ -36,7 +34,6 @@ public final class VakPakInventory {
         this(null, 0);
     }
 
-    @SuppressWarnings("unused")
     public VakPakInventory(@Nullable VakPakInventory other) {
         this(other == null ? null : deepCopySlots(other.slots), other == null ? 0 : other.selected);
     }
@@ -47,47 +44,50 @@ public final class VakPakInventory {
         return out;
     }
 
-    public static int maxRegularSlots(@Nullable VakPakUpgrades upgrades) {
-        int result = MIN_SLOTS;
-        if (upgrades != null) result += upgrades.level(ModUpgradeTypes.SLOT_COUNT);
-        return result;
+    public static InventoryLikes.VakPakSlotCapacity slotCapacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        Map<VakPakSlotType, Integer> capacities = new HashMap<>();
+        capacities.put(VakPakSlotType.EMPTY, MIN_SLOTS);
+
+        if (upgrades != null) {
+            capacities.put(VakPakSlotType.EMPTY, MIN_SLOTS + upgrades.level(ModUpgradeTypes.SLOT_COUNT) * 2);
+
+            if (upgrades.has(ModUpgradeTypes.LIQUID_SLOT))
+                capacities.put(VakPakSlotType.WATER, upgrades.level(ModUpgradeTypes.LIQUID_SLOT));
+        }
+
+        return type -> capacities.getOrDefault(type, 0);
     }
 
-    public static int waterSlotCount(@Nullable VakPakUpgrades upgrades) {
-        return upgrades == null ? 0 : upgrades.level(ModUpgradeTypes.LIQUID_SLOT);
-    }
+    public boolean updateForUpgrades(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        InventoryLikes.VakPakSlotCapacity capacity = slotCapacity(upgrades);
+        boolean changed = false;
 
-    @SuppressWarnings("unused")
-    public static int maxSlots(@Nullable VakPakUpgrades upgrades) {
-        return maxRegularSlots(upgrades) + waterSlotCount(upgrades);
-    }
+        int regularSlots = (int) slots.stream().filter(slot -> !slot.getType().isDedicatedZone()).count();
 
-    public boolean updateForUpgrades(@Nullable VakPakUpgrades upgrades) {
-        int regularCap = maxRegularSlots(upgrades);
-        int waterCap   = waterSlotCount(upgrades);
+        while (regularSlots < capacity.count(VakPakSlotType.EMPTY)) {
+            slots.add(VakPakSlotEmpty.INSTANCE);
+            regularSlots++;
+            changed = true;
+        }
 
-        List<VakPakSlot> regular = new ArrayList<>();
-        List<VakPakSlot> water = new ArrayList<>();
-        for (VakPakSlot slot : slots)
-            (slot.getType() == VakPakSlotType.WATER ? water : regular).add(slot);
+        for (VakPakSlotType type : VakPakSlotType.allTypes()) {
+            if (!type.isDedicatedZone()) continue;
 
-        while (regular.size() > regularCap && regular.getLast().canBeReplaced()) regular.removeLast();
-        while (water.size() > waterCap && water.getLast().isEmpty()) water.removeLast();
+            int count = (int) slots.stream()
+                    .filter(slot -> slot.getType() == type)
+                    .count();
 
-        while (regular.size() < regularCap) regular.add(VakPakSlotEmpty.INSTANCE);
-        while (water.size() < waterCap)     water.add(new VakPakSlotWater(0));
+            while (count < capacity.count(type)) {
+                slots.add(type.createEmptySlot());
+                count++;
+                changed = true;
+            }
+        }
 
-        List<VakPakSlot> result = new ArrayList<>(regular.size() + water.size());
-        result.addAll(regular);
-        result.addAll(water);
-
-        boolean changed = !result.equals(slots);
-        if (changed) { slots.clear(); slots.addAll(result); }
-        if (selected >= slots.size()) { selected = slots.size() - 1; changed = true; }
         return changed;
     }
 
-    public boolean canVacuumEntity(Entity entity, @Nullable VakPakUpgrades upgrades) {
+    public boolean canVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlot slot : slots)
             if (!slot.isEmpty() && slot.canStackEntity(entity)) return true;
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
@@ -98,7 +98,7 @@ public final class VakPakInventory {
         return false;
     }
 
-    public boolean tryVacuumEntity(Entity entity, @Nullable VakPakUpgrades upgrades) {
+    public boolean tryVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlot slot : slots) {
             if (slot.isEmpty()) continue;
             if (slot.canStackEntity(entity) && slot.vacuumEntity(entity)) return true;
@@ -109,7 +109,7 @@ public final class VakPakInventory {
     }
 
     @SuppressWarnings("unused")
-    public boolean canVacuumBlock(VakPakVacuumContext ctx, @Nullable VakPakUpgrades upgrades) {
+    public boolean canVacuumBlock(VakPakVacuumContext ctx, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlot slot : slots)
             if (!slot.isEmpty() && slot.canStackBlock(ctx)) return true;
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
@@ -120,7 +120,7 @@ public final class VakPakInventory {
         return false;
     }
 
-    public boolean tryVacuumBlock(VakPakVacuumContext ctx, @Nullable VakPakUpgrades upgrades) {
+    public boolean tryVacuumBlock(VakPakVacuumContext ctx, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlot slot : slots) {
             if (slot.isEmpty()) continue;
             if (slot.canStackBlock(ctx) && slot.vacuumBlock(ctx)) return true;
@@ -131,7 +131,7 @@ public final class VakPakInventory {
     }
 
     @Nullable
-    private VakPakSlot createSlotFor(Entity entity, @Nullable VakPakUpgrades upgrades) {
+    private VakPakSlot createSlotFor(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
             if (!type.canCreateFromEntity(entity)) continue;
             if (!type.canCreateWith(upgrades)) continue;
@@ -143,7 +143,7 @@ public final class VakPakInventory {
     }
 
     @Nullable
-    private VakPakSlot createSlotFor(VakPakVacuumContext ctx, @Nullable VakPakUpgrades upgrades) {
+    private VakPakSlot createSlotFor(VakPakVacuumContext ctx, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
             if (!type.canCreateFromBlock(ctx.getState())) continue;
             if (!type.canCreateWith(upgrades)) continue;
@@ -175,6 +175,7 @@ public final class VakPakInventory {
     @SuppressWarnings("unused")
     public @NotNull @Unmodifiable List<VakPakSlot> slots() { return List.copyOf(slots); }
     public int selectedIndex() { return selected; }
+
     public void clearSelected() {
         if (!slots.get(selected).canBeReplaced()) return;
         slots.set(selected, VakPakSlotEmpty.INSTANCE);

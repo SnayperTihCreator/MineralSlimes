@@ -69,6 +69,8 @@ public class ModRuLangProvider extends LanguageProvider {
         add(ModSlimes.PINK.slimeType().displayName(), "Розовый слайм");
         add(ModSlimes.ROCKY.slimeType().displayName(), "Скалистый слайм");
         add(ModSlimes.TUBBY.slimeType().displayName(), "Мяуровый слайм");
+        add(ModSlimes.QUANTUM.slimeType().displayName(), "Квантовый слайм");
+        add(ModSlimes.PUDDLE.slimeType().displayName(), "Лужица слайм");
 
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Плорты");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Слаймы");

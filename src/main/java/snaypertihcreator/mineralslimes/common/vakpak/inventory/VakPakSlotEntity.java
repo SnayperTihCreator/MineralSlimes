@@ -35,6 +35,10 @@ public final class VakPakSlotEntity extends VakPakSlot{
         this.count = count;
     }
 
+    public VakPakSlotEntity() {
+        this(new CompoundTag(), 0);
+    }
+
     public VakPakSlotEntity(Entity entity) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", EntityType.getKey(entity.getType()).toString());

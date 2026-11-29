@@ -8,6 +8,8 @@ uniform float FogEnd;
 uniform float AnimTime;
 uniform float AnimSpeed;
 uniform float ModifySat;
+uniform float TintBlue;
+uniform vec3 TintBlueColor;
 
 in float vertexDistance;
 in vec2 texCoord0;
@@ -106,6 +108,8 @@ void main() {
 
     vec3 color = membrane + zcol * 0.55 + rcol * 0.7
     + vec3(1.0) * sparkle * min(glow + zm * 0.5, 1.0) * 0.7;
+
+    color = mix(color, TintBlueColor, TintBlue);
 
     float alpha = clamp(0.07 + zm * 0.22 + glow * 0.5 + ripple * 0.06, 0.0, 1.0) * vertexColor.a;
     vec4 c = vec4(color, alpha) * ColorModulator;

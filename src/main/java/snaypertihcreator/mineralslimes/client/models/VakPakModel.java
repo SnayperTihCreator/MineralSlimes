@@ -33,8 +33,7 @@ public class VakPakModel extends BaseModel<VakPakItem> {
 
         var stack = render.getCurrentItemStack();
         if (stack == null) return TEXTURE_NORMAL;
-
-        var state = stack.getOrDefault(ModDataComponents.VAKPAK_STATE, VakPakItem.VakPakState.NORMAL);
+        var state = VakPakItem.STATE.getOrDefault(stack);
         return switch (state){
             case SHOT ->  TEXTURE_SHOT;
             case USED ->  TEXTURE_USED;

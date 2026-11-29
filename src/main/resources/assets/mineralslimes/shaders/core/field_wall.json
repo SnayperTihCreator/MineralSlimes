@@ -12,6 +12,8 @@
     { "name": "FogShape", "type": "int", "count": 1, "values": [ 0 ] },
     { "name": "AnimTime", "type": "float", "count": 1, "values": [ 0.0 ] },
     { "name": "AnimSpeed", "type": "float", "count": 1, "values": [ 0.25 ] },
-    { "name": "ModifySat", "type": "float", "count": 1, "values":  [ 0.75 ] }
+    { "name": "ModifySat", "type": "float", "count": 1, "values":  [ 0.75 ] },
+    { "name": "TintBlue", "type": "float", "count": 1, "values": [ 0.10 ] },
+    { "name": "TintBlueColor", "type": "float", "count": 3, "values": [ 0.25, 0.65, 1.0 ] }
   ]
 }

@@ -23,6 +23,10 @@ public final class VakPakSlotItem extends VakPakSlot {
         this.stack = stack;
     }
 
+    public VakPakSlotItem(){
+        this(ItemStack.EMPTY);
+    }
+
     public ItemStack getStack() {
         return stack;
     }

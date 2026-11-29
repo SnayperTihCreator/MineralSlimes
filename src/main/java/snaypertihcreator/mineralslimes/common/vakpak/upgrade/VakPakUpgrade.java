@@ -9,7 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-public final class VakPakUpgrade {
+public class VakPakUpgrade {
 
     public static final Codec<VakPakUpgrade> CODEC = RecordCodecBuilder.create(inst -> inst.group(
             VakPakUpgradeType.CODEC.fieldOf("type").forGetter(VakPakUpgrade::getType),
@@ -23,25 +23,34 @@ public final class VakPakUpgrade {
     );
 
     private final VakPakUpgradeType type;
-    private final int level;
+    private int level;
 
     public VakPakUpgrade(@NotNull VakPakUpgradeType type, int level) {
         this.type = type;
         this.level = Math.max(0, Math.min(level, type.maxLevel()));
     }
 
-    public VakPakUpgrade(VakPakUpgradeType type) { this(type, 0); }
+    public void setLevel(int level) {
+        this.level = Math.max(0, Math.min(level, type.maxLevel()));
+    }
 
-    @Contract("_ -> new")
-    public @NotNull VakPakUpgrade withLevel(int newLevel) { return new VakPakUpgrade(type, newLevel); }
-    @Contract(" -> new")
-    public @NotNull VakPakUpgrade inc() { return new VakPakUpgrade(type, level + 1); }
+    public void addLevel() {
+        setLevel(level + 1);
+    }
+
+    public void reset() {
+        level = 0;
+    }
+
     public boolean isMaxed() { return level >= type.maxLevel(); }
-    @Contract(" -> new")
-    public @NotNull Component display() { return type.levelName(level); }
+    public Component display() { return type.levelName(level); }
 
     public VakPakUpgradeType getType() { return type; }
     public int getLevel() { return level; }
+
+
+    @Contract("_ -> new")
+    public @NotNull VakPakUpgrade withLevel(int newLevel) { return new VakPakUpgrade(type, newLevel); }
 
     @Override
     public boolean equals(Object o) {
