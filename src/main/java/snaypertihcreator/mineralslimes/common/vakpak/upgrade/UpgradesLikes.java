@@ -10,6 +10,7 @@ public final class UpgradesLikes {
             int level(VakPakUpgradeLike type);
             boolean has(VakPakUpgradeLike type);
             boolean isMaxed(VakPakUpgradeType type);
+            boolean isEmpty();
     }
 
     public interface VakPakUpgradesMutable extends VakPakUpgradesView {

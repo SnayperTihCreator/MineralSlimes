@@ -15,8 +15,6 @@ import java.util.stream.Collectors;
 
 public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable{
 
-    public static final VakPakUpgrades EMPTY = new VakPakUpgrades(Map.of());
-
     public static final Codec<VakPakUpgrades> CODEC = RecordCodecBuilder.create(inst -> inst.group(
             Codec.unboundedMap(VakPakUpgradeType.CODEC, VakPakUpgrade.CODEC)
                     .fieldOf("upgrades")
@@ -24,8 +22,9 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
     ).apply(inst, VakPakUpgrades::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, VakPakUpgrades> STREAM_CODEC = new StreamCodec<>() {
+        @Contract("_ -> new")
         @Override
-        public @NotNull VakPakUpgrades decode(RegistryFriendlyByteBuf buf) {
+        public @NotNull VakPakUpgrades decode(@NotNull RegistryFriendlyByteBuf buf) {
             int size = buf.readVarInt();
             Map<VakPakUpgradeType, VakPakUpgrade> map = new HashMap<>();
             for (int i = 0; i < size; i++) {
@@ -36,7 +35,7 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
         }
 
         @Override
-        public void encode(RegistryFriendlyByteBuf buf, VakPakUpgrades upgrades) {
+        public void encode(@NotNull RegistryFriendlyByteBuf buf, @NotNull VakPakUpgrades upgrades) {
             Map<VakPakUpgradeType, VakPakUpgrade> map = upgrades.entries();
             buf.writeVarInt(map.size());
             for (VakPakUpgrade upgrade : map.values()) {
@@ -53,14 +52,23 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
 
     public VakPakUpgrades(@NotNull VakPakUpgrades other) {
         this.upgrades = new HashMap<>();
-
         other.upgrades.forEach((type, upgrade) ->
                 this.upgrades.put(type, new VakPakUpgrade(type, upgrade.getLevel())));
+    }
+
+    @Contract(" -> new")
+    public static @NotNull VakPakUpgrades empty(){
+        return new VakPakUpgrades(new HashMap<>());
     }
 
     @Contract(pure = true)
     public @NotNull @UnmodifiableView Map<VakPakUpgradeType, VakPakUpgrade> entries() {
         return Collections.unmodifiableMap(upgrades);
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return upgrades.isEmpty();
     }
 
     public int level(@NotNull VakPakUpgradeLike type) {

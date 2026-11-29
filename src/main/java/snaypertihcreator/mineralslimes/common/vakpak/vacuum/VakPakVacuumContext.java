@@ -33,7 +33,7 @@ public class VakPakVacuumContext {
         this.level = level;
         this.pos = pos;
         this.state = state;
-        this.upgrades = upgrades == null ? VakPakUpgrades.EMPTY : upgrades;
+        this.upgrades = upgrades == null ? VakPakUpgrades.empty() : upgrades;
         this.hitLocation = hitLocation;
     }
 

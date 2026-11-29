@@ -37,6 +37,6 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<VakPakUpgrades>> VAKPAK_UPGRADES =
             COMPONENTS.registerComponentType("vakpak_upgrades", builder -> builder
                     .persistent(VakPakUpgrades.CODEC)
-                    .networkSynchronized(ByteBufCodecs.fromCodec(VakPakUpgrades.CODEC))
+                    .networkSynchronized(VakPakUpgrades.STREAM_CODEC)
             );
 }

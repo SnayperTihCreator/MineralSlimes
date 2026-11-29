@@ -87,7 +87,7 @@ public final class VakPakItem extends Item implements GeoItem {
     public static final StackData<Long> STATE_TICK =
             new StackData<>(ModDataComponents.VAKPAK_STATE_TICK, () -> -1L);
     public static final MutableStackData<VakPakUpgrades> UPGRADES =
-            new MutableStackData<>(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades::new, () -> VakPakUpgrades.EMPTY);
+            new MutableStackData<>(ModDataComponents.VAKPAK_UPGRADES, VakPakUpgrades::new, VakPakUpgrades::empty);
     public static final MutableStackData<VakPakInventory> INVENTORY =
             new MutableStackData<>(ModDataComponents.VAKPAK_INVENTORY, VakPakInventory::new, VakPakInventory::new);
 

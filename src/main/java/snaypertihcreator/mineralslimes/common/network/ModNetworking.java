@@ -10,7 +10,6 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import snaypertihcreator.mineralslimes.MineralSlimes;
-import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakInventory;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 
 import java.util.Set;
@@ -42,7 +41,7 @@ public class ModNetworking {
             if (!(context.player() instanceof ServerPlayer player)) return;
             ItemStack stack = player.getMainHandItem();
             if (!(stack.getItem() instanceof VakPakItem)) return;
-            VakPakInventory inv = VakPakItem.refreshInventory(stack);
+            var inv = VakPakItem.refreshInventory(stack);
             if (payload.delta() > 0) inv.selectNext();
             else inv.selectPrev();
 
