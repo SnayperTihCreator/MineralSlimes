@@ -5,12 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
-import javax.annotation.Nullable;
 import java.util.*;
 
 public final class VakPakInventory implements InventoryLikes.VakPakInventoryMutable{
@@ -88,20 +88,32 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
     }
 
     public boolean canVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        for (VakPakSlot slot : slots)
-            if (!slot.isEmpty() && slot.canStackEntity(entity)) return true;
-        for (VakPakSlotType type : VakPakSlotType.allTypes()) {
-            if (!type.canCreateFromEntity(entity)) continue;
-            if (!type.canCreateWith(upgrades)) continue;
-            if (hasReceiverFor(type)) return true;
+        for (VakPakSlot slot : slots) {
+            if (slot.isEmpty()) continue;
+            boolean ok = slot instanceof VakPakSlotEntity es ? es.mayAccept(entity) : slot.canStackEntity(entity);
+            if (ok) return true;
+        }
+        for (VakPakSlotType t : VakPakSlotType.allTypes()) {
+            if (!t.canCreateFromEntity(entity)) continue;
+            if (!t.canCreateWith(upgrades)) continue;
+            if (hasReceiverFor(t)) return true;
         }
         return false;
     }
 
     public boolean tryVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        VakPakUtil.EntitySplitter.Split split = null;
+
         for (VakPakSlot slot : slots) {
             if (slot.isEmpty()) continue;
-            if (slot.canStackEntity(entity) && slot.vacuumEntity(entity)) return true;
+            if (slot instanceof VakPakSlotEntity es) {
+                if (!es.mayAccept(entity)) continue;
+                if (split == null) split = VakPakUtil.EntitySplitter.split(entity);
+                if (es.insertSplit(split)) {
+                    entity.discard();
+                    return true;
+                }
+            } else if (slot.canStackEntity(entity) && slot.vacuumEntity(entity)) return true;
         }
 
         VakPakSlot newSlot = createSlotFor(entity, upgrades);

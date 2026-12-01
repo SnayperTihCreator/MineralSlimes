@@ -35,12 +35,9 @@ import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.recipes.ModRecipes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
-import snaypertihcreator.mineralslimes.datagen.ModLootTableProvider;
-import snaypertihcreator.mineralslimes.datagen.ModRecipeProvider;
-import snaypertihcreator.mineralslimes.datagen.ModSlimeAnimationProvider;
+import snaypertihcreator.mineralslimes.datagen.*;
 import snaypertihcreator.mineralslimes.datagen.lang.ModEnLangProvider;
 import snaypertihcreator.mineralslimes.datagen.tags.ModBlockTagsProvider;
-import snaypertihcreator.mineralslimes.datagen.ModItemModelProvider;
 import snaypertihcreator.mineralslimes.datagen.tags.ModEntityTagsProvider;
 import snaypertihcreator.mineralslimes.datagen.tags.ModItemTagsProvider;
 import snaypertihcreator.mineralslimes.datagen.lang.ModRuLangProvider;
@@ -90,6 +87,7 @@ public class MineralSlimes {
         generator.addProvider(includeClient, new ModEnLangProvider(output));
         generator.addProvider(includeClient, new ModRuLangProvider(output));
         generator.addProvider(includeClient, new ModSlimeAnimationProvider(output));
+        generator.addProvider(includeClient, new ModAnimationsSearch(output));
 
         boolean includeServer = event.includeServer();
         ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, provider, helper);

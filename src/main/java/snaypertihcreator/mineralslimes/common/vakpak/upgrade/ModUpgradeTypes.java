@@ -41,8 +41,7 @@ public final class ModUpgradeTypes {
         }
 
         public DeferredUpgradeType register(String name, int maxLevel) {
-            VakPakUpgradeType type = new VakPakUpgradeType(
-                    ResourceLocation.fromNamespaceAndPath(getNamespace(), name), maxLevel);
+            VakPakUpgradeType type = new VakPakUpgradeType(ResourceLocation.fromNamespaceAndPath(getNamespace(), name), maxLevel);
             return (DeferredUpgradeType) register(name, () -> type);
         }
     }

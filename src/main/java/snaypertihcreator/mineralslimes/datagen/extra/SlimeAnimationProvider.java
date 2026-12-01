@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
-public class SlimeAnimationProvider implements DataProvider {
+public abstract class SlimeAnimationProvider implements DataProvider {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private final PackOutput output;

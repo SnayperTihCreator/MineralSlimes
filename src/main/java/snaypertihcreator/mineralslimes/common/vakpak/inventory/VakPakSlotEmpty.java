@@ -7,7 +7,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+
 
 @SuppressWarnings("unused")
 public final class VakPakSlotEmpty extends VakPakSlot{
@@ -32,8 +36,11 @@ public final class VakPakSlotEmpty extends VakPakSlot{
     public boolean canBeReplaced() { return true; }
 
     public static boolean canCreateFromEntity(Entity e) { return false; }
-    public static VakPakSlotEmpty createFromEntity(Entity e) { return null; }
+    @Contract(pure = true)
+    public static @Nullable VakPakSlotEmpty createFromEntity(Entity e) { return null; }
 
     public static boolean canCreateFromBlock(BlockState s) { return false; }
-    public static VakPakSlotEmpty createFromBlock(VakPakVacuumContext c) { return null; }
+    @Contract(pure = true)
+    public static @Nullable VakPakSlotEmpty createFromBlock(VakPakVacuumContext c) { return null; }
+    public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) { return 0; }
 }

@@ -55,9 +55,9 @@ public class VakPakVacuumContext {
         return level instanceof ServerLevel sl ? sl : null;
     }
 
-    public boolean hasUpgrade(VakPakUpgradeLike type) { return upgrades.has(type); }
+    public boolean hasUpgrade(UpgradesLikes.VakPakUpgradeLike type) { return upgrades.has(type); }
 
-    public boolean withUpgrade(VakPakUpgradeLike type, Runnable action) {
+    public boolean withUpgrade(UpgradesLikes.VakPakUpgradeLike type, Runnable action) {
         if (!hasUpgrade(type)) return false;
         action.run();
         return true;

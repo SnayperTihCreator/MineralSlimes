@@ -50,8 +50,7 @@ public final class VakPakSlotRenderers {
         }
 
         private void renderIcon(VakPakSlotEntity slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
-            String id = slot.getEntityData().getString("id");
-            EntityType<?> type = EntityType.byString(id).orElse(null);
+            EntityType<?> type = slot.entityType();
 
             ItemStack icon = ItemStack.EMPTY;
             if (type != null) {

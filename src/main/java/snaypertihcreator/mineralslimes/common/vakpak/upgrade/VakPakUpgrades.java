@@ -71,12 +71,12 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
         return upgrades.isEmpty();
     }
 
-    public int level(@NotNull VakPakUpgradeLike type) {
+    public int level(@NotNull UpgradesLikes.VakPakUpgradeLike type) {
         VakPakUpgrade upgrade = upgrades.get(type.getType());
         return upgrade == null ? 0 : upgrade.getLevel();
     }
 
-    public boolean has(VakPakUpgradeLike type) {
+    public boolean has(UpgradesLikes.VakPakUpgradeLike type) {
         return level(type) > 0;
     }
 
@@ -84,7 +84,7 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
         return level(type) >= type.maxLevel();
     }
 
-    public VakPakUpgrades withLevel(VakPakUpgradeLike type, int newLevel) {
+    public void withLevel(UpgradesLikes.VakPakUpgradeLike type, int newLevel) {
         VakPakUpgrade upgrade = upgrades.get(type.getType());
 
         if (upgrade == null) {
@@ -93,11 +93,10 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
             upgrade.setLevel(newLevel);
         }
 
-        return this;
     }
 
-    public VakPakUpgrades addLevel(VakPakUpgradeLike type) {
-        return withLevel(type, level(type) + 1);
+    public void addLevel(UpgradesLikes.VakPakUpgradeLike type) {
+        withLevel(type, level(type) + 1);
     }
 
     public VakPakUpgrades reset(VakPakUpgradeType type) {

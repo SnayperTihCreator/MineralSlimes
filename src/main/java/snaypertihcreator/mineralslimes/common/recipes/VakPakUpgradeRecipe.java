@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
-import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgradeLike;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgradeType;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
 
@@ -23,7 +23,7 @@ import java.util.List;
 
 public record VakPakUpgradeRecipe(
         List<Ingredient> ingredients,
-        VakPakUpgradeLike upgrade,
+        UpgradesLikes.VakPakUpgradeLike upgrade,
         int levels,
         List<UpgradeRequirement> requirements
 ) implements CraftingRecipe {
@@ -52,7 +52,7 @@ public record VakPakUpgradeRecipe(
                     VakPakUpgradeRecipe::new
             );
 
-    public record UpgradeRequirement(VakPakUpgradeLike upgrade, int level) {
+    public record UpgradeRequirement(UpgradesLikes.VakPakUpgradeLike upgrade, int level) {
         public static final Codec<UpgradeRequirement> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                 VakPakUpgradeType.CODEC.fieldOf("upgrade").forGetter(r -> r.upgrade.getType()),
                 Codec.intRange(1, 5).fieldOf("level").forGetter(UpgradeRequirement::level)
@@ -64,7 +64,7 @@ public record VakPakUpgradeRecipe(
                 );
     }
 
-    public VakPakUpgradeRecipe(List<Ingredient> ingredients, VakPakUpgradeLike upgrade, int levels,  List<UpgradeRequirement> requirements) {
+    public VakPakUpgradeRecipe(List<Ingredient> ingredients, UpgradesLikes.VakPakUpgradeLike upgrade, int levels, List<UpgradeRequirement> requirements) {
         this.ingredients = List.copyOf(ingredients);
         this.upgrade = upgrade;
         this.levels = levels;

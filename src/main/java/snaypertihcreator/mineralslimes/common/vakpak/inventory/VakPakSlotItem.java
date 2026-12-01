@@ -10,6 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
 public final class VakPakSlotItem extends VakPakSlot {
@@ -89,6 +91,10 @@ public final class VakPakSlotItem extends VakPakSlot {
     public static boolean canCreateFromBlock(BlockState state) { return false; }
     @SuppressWarnings("unused")
     public static VakPakSlotItem createFromBlock(VakPakVacuumContext ctx) { return null; }
+
+    public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        return 64;
+    }
 
 
     public boolean canAccept(ItemStack incoming) {

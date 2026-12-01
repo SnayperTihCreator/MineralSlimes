@@ -13,7 +13,7 @@ import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 
 import java.util.Objects;
 
-public record VakPakUpgradeType(ResourceLocation id, int maxLevel) implements VakPakUpgradeLike {
+public record VakPakUpgradeType(ResourceLocation id, int maxLevel) implements UpgradesLikes.VakPakUpgradeLike {
 
     public static final Codec<VakPakUpgradeType> CODEC = ResourceLocation.CODEC.flatXmap(
             VakPakUpgradeType::byIdChecked,

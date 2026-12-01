@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 
-public class DeferredUpgradeType extends DeferredHolder<VakPakUpgradeType, VakPakUpgradeType> implements VakPakUpgradeLike {
+public class DeferredUpgradeType extends DeferredHolder<VakPakUpgradeType, VakPakUpgradeType> implements UpgradesLikes.VakPakUpgradeLike {
 
     protected DeferredUpgradeType(ResourceKey<VakPakUpgradeType> key) {
         super(key);

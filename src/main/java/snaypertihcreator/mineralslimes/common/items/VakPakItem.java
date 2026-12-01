@@ -119,33 +119,27 @@ public final class VakPakItem extends Item implements GeoItem {
         if (level.isClientSide()) return;
 
         long now = level.getGameTime();
-        VakPakState cur = STATE.getOrDefault(stack);
-        if (cur != VakPakState.USED) STATE.set(stack, VakPakState.USED);
-
+        if (STATE.getOrDefault(stack) != VakPakState.USED) STATE.set(stack, VakPakState.USED);
         STATE_TICK.set(stack, now);
 
         VakPakUpgrades upgrades = UPGRADES.getOrDefault(stack);
-        VakPakInventory inventory = refreshInventory(stack);
-        boolean inventoryChanged = false;
-
-        inventoryChanged |= vacuumTargetedBlock(level, player, inventory, upgrades);
+        VakPakInventory inventory = new VakPakInventory(refreshInventory(stack));
+        boolean changed = vacuumTargetedBlock(level, player, inventory, upgrades);
 
         Vec3 eyePos = player.getEyePosition();
-        List<Entity> targetEntities = findTargetsInCone(level, player);
-
-        for (Entity entity : targetEntities) {
+        for (Entity entity : findTargetsInCone(level, player)) {
             if (!inventory.canVacuumEntity(entity, upgrades)) continue;
 
             pullEntityTowardsPlayer(entity, eyePos);
-
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
-            if (entity.getBoundingBox().distanceToSqr(eyePos) <= absorbRadiusSqr)
-                if (inventory.tryVacuumEntity(entity, upgrades)) inventoryChanged = true;
+            if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
+
+            if (inventory.tryVacuumEntity(entity, upgrades)) changed = true;
         }
 
-        if (inventoryChanged) INVENTORY.set(stack, inventory);
+        if (changed) INVENTORY.set(stack, inventory);
     }
 
     private static boolean vacuumTargetedBlock(Level level, @NotNull Player player, VakPakInventory inventory, VakPakUpgrades upgrades) {

@@ -1,6 +1,14 @@
 package snaypertihcreator.mineralslimes.client;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -30,6 +38,11 @@ import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;
 import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
+
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
@@ -85,16 +98,42 @@ public class MineralSlimesClient {
     }
 
     @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() ->
-                AnimatedTextureManager.registerAll(
-                        VakPakModel.TEXTURE_USED, VakPakModel.TEXTURE_SHOT,
-                        modLoc("textures/entity/quantum_slime.png")
-                ));
-    }
+    public static void onClientSetup(@NotNull FMLClientSetupEvent event) {}
 
     @SubscribeEvent
-    public static void onRegisterReload(RegisterClientReloadListenersEvent event) {
+    public static void onRegisterReload(@NotNull RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(new ListAnimationLoader());
         AnimatedTextureManager.onRegisterReload(event);
+    }
+
+    public static class ListAnimationLoader implements ResourceManagerReloadListener {
+        public static final List<ResourceLocation> ANIMATIONS = new ArrayList<>();
+        private static final Gson GSON = new Gson();
+
+        private static final ResourceLocation FILE = modLoc("animations.json");
+
+        @Override
+        public void onResourceManagerReload(@NotNull ResourceManager resourceManager) {
+            ANIMATIONS.clear();
+            Optional<Resource> resource = resourceManager.getResource(FILE);
+
+            if (resource.isPresent()) {
+                try (Reader reader = resource.get().openAsReader()) {
+                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                    JsonArray entries = json.getAsJsonArray("animation");
+
+                    for (JsonElement element : entries) {
+                        ResourceLocation loc = ResourceLocation.parse(element.getAsString());
+                        ANIMATIONS.add(loc);
+                        AnimatedTextureManager.register(loc);
+                    }
+                    MineralSlimes.LOGGER.info("Loaded {} animations", ANIMATIONS.size());
+                } catch (Exception e) {
+                    MineralSlimes.LOGGER.error("Failed to load animations from {}", resource.get(), e);
+                }
+            } else {
+                MineralSlimes.LOGGER.warn("Not found {} ", FILE);
+            }
+        }
     }
 }

@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.entity.WaterBullet;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
 import java.util.Objects;
@@ -106,6 +107,10 @@ public final class VakPakSlotWater extends VakPakSlot {
         ctx.getLevel().setBlock(ctx.getPos(), Blocks.AIR.defaultBlockState(), 3);
         ctx.getLevel().playSound(null, ctx.getPos(), SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
         return new VakPakSlotWater(BUCKET_MB);
+    }
+
+    public static int capacity(UpgradesLikes.VakPakUpgradesView upgrades) {
+        return CAPACITY_MB;
     }
 
     @Override

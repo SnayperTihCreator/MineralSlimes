@@ -37,11 +37,15 @@ public final class VakPakSlotType {
     private final DeferredUpgradeType holderUpgradeType;
     private final Supplier<VakPakSlot> emptyFactory;
 
+    private final Function<UpgradesLikes.VakPakUpgradesView, Integer> capacity;
+
+
     private VakPakSlotType(
             ResourceLocation id, Supplier<MapCodec<? extends VakPakSlot>> codecSupplier,
             Predicate<Entity> entityFactoryTester, Function<Entity, VakPakSlot> entityFactory,
             Predicate<BlockState> blockFactoryTester, Function<VakPakVacuumContext, VakPakSlot> blockFactory,
-            @Nullable DeferredUpgradeType holderUpgradeType, Supplier<VakPakSlot> emptyFactory
+            @Nullable DeferredUpgradeType holderUpgradeType, Supplier<VakPakSlot> emptyFactory,
+            Function<UpgradesLikes.VakPakUpgradesView, Integer> capacity
     ) {
         this.id = id;
         this.codec = codecSupplier;
@@ -51,26 +55,28 @@ public final class VakPakSlotType {
         this.blockFactory = blockFactory;
         this.holderUpgradeType = holderUpgradeType;
         this.emptyFactory = emptyFactory;
+        this.capacity = capacity;
     }
 
     public static VakPakSlotType register(
             ResourceLocation id, Supplier<MapCodec<? extends VakPakSlot>> codecSupplier,
             Predicate<Entity> entityFactoryTester, Function<Entity, VakPakSlot> entityFactory,
             Predicate<BlockState> blockFactoryTester, Function<VakPakVacuumContext, VakPakSlot> blockFactory,
-            Supplier<VakPakSlot> emptyFactory
+            Supplier<VakPakSlot> emptyFactory, Function<UpgradesLikes.VakPakUpgradesView, Integer> capacity
     ) {
         return register(id, codecSupplier, entityFactoryTester, entityFactory,
-                blockFactoryTester, blockFactory, null, emptyFactory);
+                blockFactoryTester, blockFactory, null, emptyFactory, capacity);
     }
 
     public static VakPakSlotType register(
             ResourceLocation id, Supplier<MapCodec<? extends VakPakSlot>> codecSupplier,
             Predicate<Entity> entityFactoryTester, Function<Entity, VakPakSlot> entityFactory,
             Predicate<BlockState> blockFactoryTester, Function<VakPakVacuumContext, VakPakSlot> blockFactory,
-            @Nullable DeferredUpgradeType holderUpgradeType,  Supplier<VakPakSlot> emptyFactory
+            @Nullable DeferredUpgradeType holderUpgradeType,  Supplier<VakPakSlot> emptyFactory,
+            Function<UpgradesLikes.VakPakUpgradesView, Integer> capacity
     ) {
         VakPakSlotType type = new VakPakSlotType(id, codecSupplier, entityFactoryTester, entityFactory,
-                blockFactoryTester, blockFactory, holderUpgradeType, emptyFactory);
+                blockFactoryTester, blockFactory, holderUpgradeType, emptyFactory, capacity);
         if (REGISTRY.putIfAbsent(id, type) != null)
             throw new IllegalStateException("Duplicate VakPakSlotType: " + id);
         return type;
@@ -108,9 +114,9 @@ public final class VakPakSlotType {
     public VakPakSlot createEmptySlot() {
         return emptyFactory.get();
     }
-
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isDedicatedZone() { return holderUpgradeType != null; }
+    public int getCapacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) { return capacity.apply(upgrades); }
 
     public static final Codec<VakPakSlotType> CODEC = ResourceLocation.CODEC.xmap(VakPakSlotType::byId, VakPakSlotType::getId);
 
@@ -118,27 +124,27 @@ public final class VakPakSlotType {
             modLoc("empty"), () -> VakPakSlotEmpty.CODEC,
             VakPakSlotEmpty::canCreateFromEntity, VakPakSlotEmpty::createFromEntity,
             VakPakSlotEmpty::canCreateFromBlock, VakPakSlotEmpty::createFromBlock,
-            () -> VakPakSlotEmpty.INSTANCE
+            () -> VakPakSlotEmpty.INSTANCE, VakPakSlotEmpty::capacity
     );
 
     public static final VakPakSlotType ITEM = register(
             modLoc("item"), () -> VakPakSlotItem.CODEC,
             VakPakSlotItem::canCreateFromEntity, VakPakSlotItem::createFromEntity,
             VakPakSlotItem::canCreateFromBlock, VakPakSlotItem::createFromBlock,
-            VakPakSlotItem::new
+            VakPakSlotItem::new, VakPakSlotItem::capacity
     );
 
     public static final VakPakSlotType ENTITY = register(
             modLoc("entity"), () -> VakPakSlotEntity.CODEC,
             VakPakSlotEntity::canCreateFromEntity, VakPakSlotEntity::createFromEntity,
             VakPakSlotEntity::canCreateFromBlock, VakPakSlotEntity::createFromBlock,
-            VakPakSlotEntity::new
+            VakPakSlotEntity::new, VakPakSlotEntity::capacity
     );
 
     public static final VakPakSlotType WATER = register(
             modLoc("water"), () -> VakPakSlotWater.CODEC,
             VakPakSlotWater::canCreateFromEntity, VakPakSlotWater::createFromEntity,
             VakPakSlotWater::canCreateFromBlock, VakPakSlotWater::createFromBlock,
-            ModUpgradeTypes.LIQUID_SLOT, VakPakSlotWater::new
+            ModUpgradeTypes.LIQUID_SLOT, VakPakSlotWater::new,  VakPakSlotWater::capacity
     );
 }
