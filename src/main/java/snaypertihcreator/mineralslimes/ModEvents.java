@@ -33,7 +33,7 @@ public class ModEvents {
             if (!(stack.getItem() instanceof VakPakItem)) continue;
 
             VakPakItem.VakPakState state = VakPakItem.STATE.get(stack);
-            if (state == null || state == VakPakItem.VakPakState.NORMAL) continue;
+            if (state == null || state == VakPakItem.VakPakState.NORMAL || state == VakPakItem.VakPakState.USED) continue;
 
             Long startedAt = VakPakItem.STATE_TICK.get(stack);
             if (startedAt == null) {

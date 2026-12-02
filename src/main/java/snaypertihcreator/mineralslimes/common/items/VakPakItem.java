@@ -82,7 +82,6 @@ public final class VakPakItem extends Item implements GeoItem {
     private static final double ABSORB_DISTANCE = 0.75;
 
     private static final Map<ItemStack, Long> LAST_SLOT_TICK = new WeakHashMap<>();
-    private static final Map<ItemStack, Long> LAST_SHOT_ANIM_TICK = new WeakHashMap<>();
 
     public static final StackData<VakPakState> STATE =
             new StackData<>(ModDataComponents.VAKPAK_STATE, () -> VakPakState.NORMAL);
@@ -117,12 +116,11 @@ public final class VakPakItem extends Item implements GeoItem {
 
     @Override
     public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slotId, boolean isSelected) {
-        if (!level.isClientSide()) {
-            VakPakState vps = STATE.getOrDefault(stack);
-            if (vps != VakPakState.NORMAL) {
-                long tick = STATE_TICK.getOrDefault(stack);
-                if (tick >= 0 && level.getGameTime() - tick >= vps.durationTicks())
-                    STATE.set(stack, VakPakState.NORMAL);
+        VakPakState vps = STATE.getOrDefault(stack);
+        if (vps != VakPakState.NORMAL && vps != VakPakState.USED) {
+            long tick = STATE_TICK.getOrDefault(stack);
+            if (tick >= 0 && level.getGameTime() - tick >= vps.durationTicks()) {
+                STATE.set(stack, VakPakState.NORMAL);
             }
         }
         super.inventoryTick(stack, level, entity, slotId, isSelected);
@@ -132,9 +130,10 @@ public final class VakPakItem extends Item implements GeoItem {
         Level level = player.level();
         if (level.isClientSide()) return;
 
-        long now = level.getGameTime();
-        if (STATE.getOrDefault(stack) != VakPakState.USED) STATE.set(stack, VakPakState.USED);
-        STATE_TICK.set(stack, now);
+        if (STATE.getOrDefault(stack) != VakPakState.USED) {
+            STATE.set(stack, VakPakState.USED);
+            STATE_TICK.set(stack, level.getGameTime());
+        }
 
         VakPakUpgrades upgrades = UPGRADES.getOrDefault(stack);
         VakPakInventory inventory = new VakPakInventory(refreshInventory(stack));
@@ -148,9 +147,9 @@ public final class VakPakItem extends Item implements GeoItem {
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
 
-            if (inventory.canVacuumEntity(entity, upgrades)) if (inventory.tryVacuumEntity(entity, upgrades))
-                changed = true;
-
+            if (inventory.canVacuumEntity(entity, upgrades)) {
+                if (inventory.tryVacuumEntity(entity, upgrades)) changed = true;
+            }
         }
 
         if (changed) INVENTORY.set(stack, inventory);
@@ -268,12 +267,22 @@ public final class VakPakItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+        controllers.add(new AnimationController<>(this, "main", 4, state -> {
             ItemStack stack = state.getData(DataTickets.ITEMSTACK);
             if (stack == null) return PlayState.STOP;
 
+            Entity entity = state.getData(DataTickets.ENTITY);
+            Level level = entity != null ? entity.level() : null;
+
             VakPakState vps = STATE.getOrDefault(stack);
             long tick = STATE_TICK.getOrDefault(stack);
+
+            if (level != null && vps != VakPakState.NORMAL && vps != VakPakState.USED) {
+                if (tick >= 0 && level.getGameTime() - tick >= vps.durationTicks()) {
+                    vps = VakPakState.NORMAL;
+                    STATE.set(stack, VakPakState.NORMAL);
+                }
+            }
 
             if (vps == VakPakState.SLOT_CHANGE) {
                 Long lastTick = LAST_SLOT_TICK.get(stack);
@@ -281,15 +290,9 @@ public final class VakPakItem extends Item implements GeoItem {
                     LAST_SLOT_TICK.put(stack, tick);
                     state.getController().forceAnimationReset();
                 }
-            } else LAST_SLOT_TICK.remove(stack);
-
-            if (vps == VakPakState.SHOT) {
-                Long lastTick = LAST_SHOT_ANIM_TICK.get(stack);
-                if (lastTick == null || tick != lastTick) {
-                    LAST_SHOT_ANIM_TICK.put(stack, tick);
-                    state.getController().forceAnimationReset();
-                }
-            } else LAST_SHOT_ANIM_TICK.remove(stack);
+            } else {
+                LAST_SLOT_TICK.remove(stack);
+            }
 
             return switch (vps) {
                 case SHOT -> state.setAndContinue(ANIM_SHOT);

@@ -2,6 +2,8 @@ package snaypertihcreator.mineralslimes.client.hub;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotType;
 
@@ -13,7 +15,7 @@ public final class UntilSlotRenderers {
 
     private static final Map<VakPakSlotType, VakPakSlotRenderers.VakPakSlotRenderer> RENDERERS = new ConcurrentHashMap<>();
 
-    static final VakPakSlotRenderers.VakPakSlotRenderer FALLBACK = (slot, gfx, mc, x, y, size) ->
+    static final VakPakSlotRenderers.VakPakSlotRenderer FALLBACK = (vakpak, slot, gfx, mc, x, y, size) ->
             gfx.drawString(mc.font, "?", x + (size - mc.font.width("?")) / 2, y + (size - mc.font.lineHeight) / 2, 0xFF5555, false);
 
     static {
@@ -27,7 +29,7 @@ public final class UntilSlotRenderers {
         RENDERERS.put(type, renderer);
     }
 
-    public static void  render (VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
-        RENDERERS.getOrDefault(slot.getType(), FALLBACK).render(slot, gfx, mc, x, y, size);
+    public static void  render(ItemStack vakpak, @NotNull VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        RENDERERS.getOrDefault(slot.getType(), FALLBACK).render(vakpak, slot, gfx, mc, x, y, size);
     }
 }

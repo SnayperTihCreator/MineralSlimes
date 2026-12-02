@@ -6,7 +6,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import snaypertihcreator.mineralslimes.common.ModUtil;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
+import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotItem;
@@ -16,16 +18,29 @@ public final class VakPakSlotRenderers {
     private VakPakSlotRenderers() {}
 
     public interface VakPakSlotRenderer {
-        void render(VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size);
+        void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size);
     }
 
-    public static void renderCount(int count, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
-        renderCount(count, gfx, mc, x, y, size, false);
+    public static void renderCount(int count, GuiGraphics gfx, Minecraft mc, int x, int y, int size){
+        renderCount(count, "", gfx, mc, x, y, size);
     }
 
-    public static void renderCount(int count, GuiGraphics gfx, Minecraft mc, int x, int y, int size, boolean isZero) {
+    public static void renderCount(int count, String suffix, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        renderCount(count, suffix, gfx, mc, x, y, size, false);
+    }
+
+    public static void renderCount(int count, String suffix, GuiGraphics gfx, Minecraft mc, int x, int y, int size, boolean isZero) {
         if ((count <= 1) && !isZero) return;
-        String s = String.valueOf(count);
+        String s = count + suffix;
+        gfx.pose().pushPose();
+        gfx.pose().translate(0.0F, 0.0F, 200.0F);
+        gfx.drawString(mc.font, s, x + size - mc.font.width(s), y + size - mc.font.lineHeight, 16777215, true);
+        gfx.pose().popPose();
+    }
+
+    public static void renderCount(double count, String suffix, GuiGraphics gfx, Minecraft mc, int x, int y, int size, boolean isZero) {
+        if ((count <= 1) && !isZero) return;
+        String s = count + suffix;
         gfx.pose().pushPose();
         gfx.pose().translate(0.0F, 0.0F, 200.0F);
         gfx.drawString(mc.font, s, x + size - mc.font.width(s), y + size - mc.font.lineHeight, 16777215, true);
@@ -35,21 +50,21 @@ public final class VakPakSlotRenderers {
 
     public static final class Empty implements VakPakSlotRenderer {
         @Override
-        public void render(VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        public void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
             gfx.blit(VakPakHud.TEXTURE, x, y, 1, 43, size, size, VakPakHud.TEXTURE_SIZE, VakPakHud.TEXTURE_SIZE);
         }
     }
 
     public static final class Entity implements VakPakSlotRenderer{
         @Override
-        public void render(VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        public void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
             if (!(slot instanceof VakPakSlotEntity entitySlot)) return;
 
-            renderIcon(entitySlot, gfx, mc, x, y, size);
+            renderIcon(vakpak, entitySlot, gfx, mc, x, y, size);
             renderCount(entitySlot.count(), gfx, mc, x, y, size);
         }
 
-        private void renderIcon(VakPakSlotEntity slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        private void renderIcon(ItemStack vakpak, VakPakSlotEntity slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
             EntityType<?> type = slot.entityType();
 
             ItemStack icon = ItemStack.EMPTY;
@@ -62,14 +77,14 @@ public final class VakPakSlotRenderers {
                 }
             }
 
-            if (icon.isEmpty()) UntilSlotRenderers.FALLBACK.render(slot, gfx, mc, x, y, size);
+            if (icon.isEmpty()) UntilSlotRenderers.FALLBACK.render(vakpak, slot, gfx, mc, x, y, size);
             else gfx.renderItem(icon, x, y);
         }
     }
 
     public static final class Item implements VakPakSlotRenderer {
         @Override
-        public void render(VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        public void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
             if (!(slot instanceof VakPakSlotItem itemSlot)) return;
             ItemStack stack = itemSlot.getStack();
             if (stack.isEmpty()) return;
@@ -80,12 +95,14 @@ public final class VakPakSlotRenderers {
 
     public static final class Water implements VakPakSlotRenderer {
         @Override
-        public void render(VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+        public void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
             if (!(slot instanceof VakPakSlotWater waterSlot)) return;
 
             gfx.blit(VakPakHud.TEXTURE, x, y, 19, 43, size, size, VakPakHud.TEXTURE_SIZE, VakPakHud.TEXTURE_SIZE);
 
-            float k = Math.clamp(waterSlot.millibuckets() / (float) waterSlot.milliCapacity(), 0F, 1F);
+            var upgrades = VakPakItem.UPGRADES.getOrDefault(vakpak);
+            var count = waterSlot.millibuckets();
+            float k = Math.clamp(count / (float) VakPakSlotWater.capacity(upgrades), 0F, 1F);
 
             if (k > 0f) {
                 int fillHeight = Math.max(1, (int) (size * k));
@@ -100,7 +117,10 @@ public final class VakPakSlotRenderers {
                 RenderSystem.disableBlend();
             }
 
-            renderCount(waterSlot.millibuckets(), gfx, mc, x, y, size, true);
+            if (count < 1000)
+                renderCount(count, "", gfx, mc, x, y, size, true);
+            else
+                renderCount(ModUtil.roundHalfUp(count/1000.0, 1), "B", gfx, mc, x, y, size, true);
         }
     }
 }

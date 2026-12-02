@@ -54,10 +54,17 @@ public class ModNetworking {
     private static void handleVacuum(VakPakPayload.Vacuum payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            if (payload.start() && player.getMainHandItem().getItem() instanceof VakPakItem)
+            ItemStack stack = player.getMainHandItem();
+            if (!(stack.getItem() instanceof VakPakItem)) return;
+
+            if (payload.start()) {
                 VACUUMING.add(player.getUUID());
-            else
+                VakPakItem.STATE.set(stack, VakPakItem.VakPakState.USED);
+                VakPakItem.STATE_TICK.set(stack, player.level().getGameTime());
+            } else {
                 VACUUMING.remove(player.getUUID());
+                VakPakItem.STATE.set(stack, VakPakItem.VakPakState.NORMAL);
+            }
         });
     }
 
