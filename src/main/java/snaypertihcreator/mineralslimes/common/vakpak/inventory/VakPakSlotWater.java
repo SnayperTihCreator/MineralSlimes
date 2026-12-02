@@ -6,7 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -30,6 +29,7 @@ public final class VakPakSlotWater extends VakPakSlot {
     public static final float PROJECTILE_SPEED = 2.5F;
     public static final float PROJECTILE_INACCURACY = 1.0F;
 
+    @Deprecated(forRemoval = true)
     public static final int CAPACITY = CAPACITY_MB / BUCKET_MB;
     public static final String DISPLAY_NAME = "mineralslimes.vakpak.water_slot";
 
@@ -37,6 +37,21 @@ public final class VakPakSlotWater extends VakPakSlot {
             Codec.intRange(0, CAPACITY_MB).optionalFieldOf("millibuckets").forGetter(VakPakSlotWater::savedMillibuckets),
             Codec.intRange(0, CAPACITY).optionalFieldOf("buckets").forGetter(w -> Optional.<Integer>empty())
     ).apply(inst, VakPakSlotWater::read));
+
+    public static final VakPakSlotType.BlockSlotFactory FACTORY = new VakPakSlotType.BlockSlotFactory() {
+        @Override
+        public boolean canCreate(@NotNull BlockState state, UpgradesLikes.VakPakUpgradesView upgrades) {
+            return state.getBlock() == Blocks.WATER;
+        }
+
+        @Contract("_ -> new")
+        @Override
+        public @NotNull VakPakSlot create(@NotNull VakPakVacuumContext ctx) {
+            ctx.getLevel().setBlock(ctx.getPos(), Blocks.AIR.defaultBlockState(), 3);
+            ctx.getLevel().playSound(null, ctx.getPos(), SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            return new VakPakSlotWater(BUCKET_MB);
+        }
+    };
 
     private int millibuckets;
 
@@ -47,6 +62,7 @@ public final class VakPakSlotWater extends VakPakSlot {
         this(0);
     }
 
+    @Deprecated(forRemoval = true)
     @Contract("_, _ -> new")
     private static @NotNull VakPakSlotWater read(@NotNull Optional<Integer> mb, Optional<Integer> legacyBuckets) {
         if (mb.isPresent()) return new VakPakSlotWater(mb.get());
@@ -59,6 +75,7 @@ public final class VakPakSlotWater extends VakPakSlot {
     }
 
     public int millibuckets() { return millibuckets; }
+    @Deprecated(forRemoval = true)
     public int milliCapacity() { return CAPACITY_MB; }
     public boolean isFull() { return millibuckets >= CAPACITY_MB; }
     public boolean canShoot() { return millibuckets >= SHOOT_COST_MB; }
@@ -92,21 +109,6 @@ public final class VakPakSlotWater extends VakPakSlot {
         level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
                 SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS, 0.8F, 1.2F);
         return true;
-    }
-
-    @SuppressWarnings("unused")
-    public static boolean canCreateFromEntity(Entity entity) { return false; }
-    @SuppressWarnings("unused")
-    public static VakPakSlotWater createFromEntity(Entity entity) { return null; }
-
-    public static boolean canCreateFromBlock(BlockState state) {
-        return state.getBlock() == Blocks.WATER;
-    }
-
-    public static VakPakSlotWater createFromBlock(VakPakVacuumContext ctx) {
-        ctx.getLevel().setBlock(ctx.getPos(), Blocks.AIR.defaultBlockState(), 3);
-        ctx.getLevel().playSound(null, ctx.getPos(), SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-        return new VakPakSlotWater(BUCKET_MB);
     }
 
     public static int capacity(UpgradesLikes.VakPakUpgradesView upgrades) {

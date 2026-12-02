@@ -31,10 +31,10 @@ public class ModItemModelProvider extends ExtraItemModelProvider {
         basicSubFolderItem(ModItems.POLARICHERRY, "food");
 
         slimeIcon(ModSlimes.PINK);
+        slimeIcon(ModSlimes.PUDDLE);
+        slimeIcon(ModSlimes.QUANTUM);
         stubSlimeIcon(ModSlimes.ROCKY);
         stubSlimeIcon(ModSlimes.TUBBY);
-        stubSlimeIcon(ModSlimes.QUANTUM);
-        stubSlimeIcon(ModSlimes.PUDDLE);
 
         basicHandheldItem(ModItems.TOOL);
 

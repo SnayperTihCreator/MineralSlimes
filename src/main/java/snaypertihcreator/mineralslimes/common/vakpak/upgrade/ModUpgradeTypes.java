@@ -14,7 +14,7 @@ import java.util.List;
 public final class ModUpgradeTypes {
     public static final Register UPGRADE_TYPES = new Register(MineralSlimes.MODID);
 
-    public static final DeferredUpgradeType SLOT_STACK = register("slot_stack", 5);
+    public static final DeferredUpgradeType SLOT_STACK = register("slot_stack", 4);
     public static final DeferredUpgradeType SLOT_COUNT = register("slot_count", 2);
     public static final DeferredUpgradeType LIQUID_SLOT = register("liquid_slot", 1);
     public static final DeferredUpgradeType WORLD_HARVEST = register("world_harvest", 1);

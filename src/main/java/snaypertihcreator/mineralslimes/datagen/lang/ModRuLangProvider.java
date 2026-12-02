@@ -1,13 +1,12 @@
 package snaypertihcreator.mineralslimes.datagen.lang;
 
 import net.minecraft.data.PackOutput;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.neoforged.neoforge.common.data.LanguageProvider;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.client.hub.VakPakHud;
+import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
+import snaypertihcreator.mineralslimes.common.fance.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotWater;
 import snaypertihcreator.mineralslimes.common.items.ModCreativeTabs;
@@ -16,8 +15,9 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEmpty;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.datagen.extra.CustomLangProvider;
 
-public class ModRuLangProvider extends LanguageProvider {
+public class ModRuLangProvider extends CustomLangProvider {
     public ModRuLangProvider(PackOutput output) {
         super(output, MineralSlimes.MODID, "ru_ru");
     }
@@ -66,6 +66,9 @@ public class ModRuLangProvider extends LanguageProvider {
             });
         }
 
+        add(ModBlocks.INDUCTOR.get(), "Индуктор");
+        add(ModPartTypes.EMITTER_PART, "Эмитер");
+
         add(ModSlimes.PINK.slimeType().displayName(), "Розовый слайм");
         add(ModSlimes.ROCKY.slimeType().displayName(), "Скалистый слайм");
         add(ModSlimes.TUBBY.slimeType().displayName(), "Мяуровый слайм");
@@ -77,16 +80,4 @@ public class ModRuLangProvider extends LanguageProvider {
         add(SlimeContextTag.LIKE_FOODS_NONE, "Нет");
 
     }
-
-    protected void addUpgrade(Component display, Component levelName, String name) {
-        add(display, name);
-        add(levelName, "%s %%s/%%s".formatted(name));
-    }
-
-    public void add(Component text, String value) {
-        if (text.getContents() instanceof TranslatableContents tc)
-            add(tc.getKey(), value);
-        else add(text.getString(), value);
-    }
-
 }

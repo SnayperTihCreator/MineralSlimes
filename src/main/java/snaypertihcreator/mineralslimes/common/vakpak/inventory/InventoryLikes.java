@@ -20,15 +20,10 @@ public final class InventoryLikes {
 
     public interface VakPakInventoryMutable extends VakPakInventoryView {
         boolean updateForUpgrades(@Nullable UpgradesLikes.VakPakUpgradesView upgrades);
-
         boolean tryVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades);
-
         boolean tryVacuumBlock(VakPakVacuumContext ctx, @Nullable UpgradesLikes.VakPakUpgradesView upgrades);
-
         void clearSelected();
-
         void selectNext();
-
         void selectPrev();
     }
 

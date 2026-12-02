@@ -1,5 +1,6 @@
 package snaypertihcreator.mineralslimes.common.vakpak.inventory;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.chat.Component;
@@ -8,105 +9,119 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+
+import java.util.Objects;
+import java.util.Optional;
 
 public final class VakPakSlotItem extends VakPakSlot {
-    private final ItemStack stack;
+    private final ItemStack prototype;
+    private int amount;
 
     public static final MapCodec<VakPakSlotItem> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-            ItemStack.CODEC.fieldOf("data").forGetter(VakPakSlotItem::getStack)
-    ).apply(inst, VakPakSlotItem::new));
+            ItemStack.OPTIONAL_CODEC.fieldOf("data").forGetter(VakPakSlotItem::getStack),
+            Codec.INT.lenientOptionalFieldOf("amount").forGetter(s -> Optional.of(s.amount))
+    ).apply(inst, (stack, amount) -> new VakPakSlotItem(stack, amount.orElseGet(stack::getCount))));
 
-    public VakPakSlotItem(ItemStack stack) {
-        this.stack = stack;
+    public static final VakPakSlotType.EntitySlotFactory FACTORY = new VakPakSlotType.EntitySlotFactory (){
+        @Override
+        public boolean canCreate(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+            return entity instanceof ItemEntity ie && !ie.getItem().isEmpty();
+        }
+
+        @Override
+        public @NotNull VakPakSlot create(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+            ItemEntity ie = (ItemEntity) entity;
+            ItemStack incoming = ie.getItem();
+            int take = Math.min(incoming.getCount(), capacity(upgrades));
+            VakPakSlotItem slot = new VakPakSlotItem(incoming.copy(), take);
+            incoming.shrink(take);
+            if (incoming.isEmpty()) ie.discard();
+            else ie.setItem(incoming);
+            return slot;
+        }
+    };
+
+    public VakPakSlotItem(ItemStack stack, int amount) {
+        this.prototype = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        this.amount = this.prototype.isEmpty() ? 0 : Math.max(0, amount);
     }
 
-    public VakPakSlotItem(){
-        this(ItemStack.EMPTY);
+    public VakPakSlotItem() {
+        this(ItemStack.EMPTY, 0);
     }
 
-    public ItemStack getStack() {
-        return stack;
-    }
+    public ItemStack getStack() { return prototype; }
+    public int amount() { return amount; }
 
     @Override public VakPakSlotType getType() { return VakPakSlotType.ITEM; }
-    @Override public boolean isEmpty() { return stack.isEmpty(); }
-    @Override public VakPakSlot copy() { return new VakPakSlotItem(stack.copy()); }
-    @Override public Component displayName() {
-        return stack.getHoverName();
-    }
+    @Override public boolean isEmpty() { return amount <= 0; }
+    @Override public VakPakSlot copy() { return new VakPakSlotItem(prototype, amount); }
     @Override public boolean canBeReplaced() { return isEmpty(); }
 
-    @Override public boolean equals(Object obj) {
-        return obj instanceof VakPakSlotItem other && ItemStack.matches(this.stack, other.stack);
+    @Override
+    public Component displayName() {
+        return amount > 1 ? prototype.getHoverName().copy().append(" ×" + amount) : prototype.getHoverName();
     }
-    @Override public int hashCode() { return this.stack.hashCode(); }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof VakPakSlotItem other && this.amount == other.amount && ItemStack.matches(this.prototype, other.prototype);
+    }
+    @Override
+    public int hashCode() { return Objects.hash(this.prototype, this.amount); }
+
 
     @Override
     public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-        ItemStack toShoot = stack.copyWithCount(1);
-
-        ItemEntity itemEntity = new ItemEntity(level, spawnPos.x, spawnPos.y, spawnPos.z, toShoot);
+        if (amount <= 0) return false;
+        ItemEntity itemEntity = new ItemEntity(level, spawnPos.x, spawnPos.y, spawnPos.z, prototype.copy());
         itemEntity.setDeltaMovement(shootVec);
         itemEntity.setPickUpDelay(20);
         level.addFreshEntity(itemEntity);
-
-        stack.shrink(1);
+        amount--;
         return true;
     }
 
-    public static boolean canCreateFromEntity(Entity entity) {
-        return entity instanceof ItemEntity ie && !ie.getItem().isEmpty();
-    }
-
-    public static VakPakSlotItem createFromEntity(Entity entity) {
-        ItemEntity ie = (ItemEntity) entity;
-        VakPakSlotItem slot = new VakPakSlotItem(ie.getItem().copy());
-        ie.getItem().setCount(0);
-        ie.discard();
-        return slot;
+    @Override
+    public boolean canStackEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        return entity instanceof ItemEntity ie && !ie.getItem().isEmpty()
+                && ItemStack.isSameItemSameComponents(prototype, ie.getItem())
+                && amount < capacity(upgrades);
     }
 
     @Override
-    public boolean canStackEntity(Entity entity) {
-        return entity instanceof ItemEntity ie && canAccept(ie.getItem());
-    }
-
-    @Override
-    public boolean vacuumEntity(Entity entity) {
+    public boolean vacuumEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
         if (!(entity instanceof ItemEntity ie)) return false;
-        int before = ie.getItem().getCount();
-        boolean added = tryStack(ie.getItem());
+        int cap = capacity(upgrades);
+        if (!canAccept(ie.getItem(), cap)) return false;
+
+        int toTransfer = Math.min(cap - amount, ie.getItem().getCount());
+        if (toTransfer <= 0) return false;
+
+        amount += toTransfer;
+        ie.getItem().shrink(toTransfer);
         if (ie.getItem().isEmpty()) ie.discard();
         else ie.setItem(ie.getItem());
-        return added && ie.getItem().getCount() != before;
+        return true;
     }
 
+    public boolean canAccept(ItemStack incoming, int capacity) {
+        return !isEmpty() && ItemStack.isSameItemSameComponents(this.prototype, incoming) && this.amount < capacity;
+    }
 
-    @SuppressWarnings("unused")
-    public static boolean canCreateFromBlock(BlockState state) { return false; }
-    @SuppressWarnings("unused")
-    public static VakPakSlotItem createFromBlock(VakPakVacuumContext ctx) { return null; }
+    public int tryStack(ItemStack incoming, int capacity) {
+        if (!canAccept(incoming, capacity)) return 0;
+        int toTransfer = Math.min(capacity - this.amount, incoming.getCount());
+        this.amount += toTransfer;
+        incoming.shrink(toTransfer);
+        return toTransfer;
+    }
 
     public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        return 64;
-    }
-
-
-    public boolean canAccept(ItemStack incoming) {
-        return ItemStack.isSameItemSameComponents(this.stack, incoming) && this.stack.getCount() < this.stack.getMaxStackSize();
-    }
-
-    public boolean tryStack(ItemStack incoming) {
-        if (!canAccept(incoming)) return false;
-        int space = this.stack.getMaxStackSize() - this.stack.getCount();
-        int toTransfer = Math.min(space, incoming.getCount());
-        this.stack.grow(toTransfer);
-        incoming.shrink(toTransfer);
-        return true;
+        return VakPakUtil.getCapacity(upgrades);
     }
 }

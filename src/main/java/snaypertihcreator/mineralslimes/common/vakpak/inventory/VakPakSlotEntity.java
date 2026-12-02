@@ -12,14 +12,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +35,27 @@ public final class VakPakSlotEntity extends VakPakSlot {
             fromCodec(groups, data.orElse(null), count.orElse(null))
     ));
 
+    public static final VakPakSlotType.EntitySlotFactory FACTORY = new VakPakSlotType.EntitySlotFactory() {
+        @Override
+        public boolean canCreate(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+            return entity instanceof Slime || entity.getType().is(ModTags.Entities.VAKED);
+        }
+
+        @Override
+        public @NotNull VakPakSlot create(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+            VakPakSlotEntity slot = new VakPakSlotEntity();
+            slot.insertSplit(VakPakUtil.EntitySplitter.split(entity), capacity(upgrades));
+            entity.discard();
+            return slot;
+        }
+    };
+
     private final List<VakPakUtil.EntityGroup> groups;
     private ResourceLocation typeId;
 
     public VakPakSlotEntity(List<VakPakUtil.EntityGroup> groups) {
         this.groups = new ArrayList<>(groups);
+        this.groups.removeIf(VakPakUtil.EntityGroup::isEmpty);
         syncType();
     }
 
@@ -49,19 +63,22 @@ public final class VakPakSlotEntity extends VakPakSlot {
         this(List.of());
     }
 
+    @Deprecated(forRemoval = true)
     @Contract("_, _, _ -> new")
     private static @NotNull VakPakSlotEntity fromCodec(@NotNull List<VakPakUtil.EntityGroup> groups, @Nullable CompoundTag legacyData, @Nullable Integer legacyCount) {
         int n = legacyCount != null ? legacyCount : 0;
         if (groups.isEmpty() && legacyData != null && n > 0) {
             VakPakUtil.EntitySplitter.Split s = VakPakUtil.EntitySplitter.fromSaved(legacyData);
-            VakPakUtil.EntityGroup.Run run = new VakPakUtil.EntityGroup.Run(s.unique(), Math.min(n, VakPakUtil.EntityGroup.MAX_TOTAL));
+            VakPakUtil.EntityGroup.Run run = new VakPakUtil.EntityGroup.Run(s.unique(), Math.min(n, 64));
             return new VakPakSlotEntity(List.of(new VakPakUtil.EntityGroup(s.template(), List.of(run))));
         }
         return new VakPakSlotEntity(groups);
     }
 
+    @Deprecated(forRemoval = true)
     @Contract(pure = true)
     private @NotNull Optional<CompoundTag> legacyData() { return Optional.empty(); }
+    @Deprecated(forRemoval = true)
     @Contract(pure = true)
     private @NotNull Optional<Integer> legacyCount() { return Optional.empty(); }
 
@@ -77,43 +94,23 @@ public final class VakPakSlotEntity extends VakPakSlot {
         return type != null ? type.getDescription() : UNKNOWN_ENTITY;
     }
 
-    public static boolean canCreateFromEntity(@NotNull Entity entity) {
-        return entity instanceof Slime || entity.getType().is(ModTags.Entities.VAKED);
+    public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        return VakPakUtil.getCapacity(upgrades);
     }
 
-    public static @NotNull VakPakSlotEntity createFromEntity(Entity entity) {
-        VakPakSlotEntity slot = new VakPakSlotEntity();
-        slot.insertSplit(VakPakUtil.EntitySplitter.split(entity));
-        entity.discard();
-        return slot;
-    }
-
-    @SuppressWarnings("unused")
-    public static boolean canCreateFromBlock(BlockState state) { return false; }
-
-    @SuppressWarnings("unused")
-    @Contract(pure = true)
-    public static @Nullable VakPakSlotEntity createFromBlock(VakPakVacuumContext ctx) { return null; }
-
-    public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) { return VakPakUtil.EntityGroup.MAX_TOTAL; }
-
-    public boolean mayAccept(@NotNull Entity entity) {
-        if (!canCreateFromEntity(entity)) return false;
-        ResourceLocation id = EntityType.getKey(entity.getType());
+    public boolean mayAccept(@NotNull Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        if (!getType().asEntity().canCreate(entity, upgrades)) return false;
+        if (count() >= capacity(upgrades)) return false;
         if (!groups.isEmpty() && typeId == null) return false;
-        if (typeId != null && !typeId.equals(id)) return false;
-        if (groups.size() < MAX_GROUPS) return true;
-        for (VakPakUtil.EntityGroup g : groups) {
-            if (!g.isFull()) return true;
-        }
-        return false;
+        return typeId == null || typeId.equals(EntityType.getKey(entity.getType()));
     }
 
-    public boolean insertSplit(VakPakUtil.EntitySplitter.Split s) {
+    public boolean insertSplit(VakPakUtil.EntitySplitter.Split s, int capacity) {
+        if (count() >= capacity) return false;
         if (typeId != null && !typeId.equals(s.typeId())) return false;
 
         for (VakPakUtil.EntityGroup g : groups) {
-            if (g.matches(s) && !g.isFull()) {
+            if (g.matches(s)) {
                 g.push(s.unique());
                 return true;
             }
@@ -128,14 +125,14 @@ public final class VakPakSlotEntity extends VakPakSlot {
     }
 
     @Override
-    public boolean canStackEntity(Entity entity) {
-        return canCreateFromEntity(entity) && mayAccept(entity);
+    public boolean canStackEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        return getType().asEntity().canCreate(entity, upgrades) && mayAccept(entity, upgrades);
     }
 
     @Override
-    public boolean vacuumEntity(Entity entity) {
-        if (!canStackEntity(entity)) return false;
-        if (!insertSplit(VakPakUtil.EntitySplitter.split(entity))) return false;
+    public boolean vacuumEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        if (!canStackEntity(entity, upgrades)) return false;
+        if (!insertSplit(VakPakUtil.EntitySplitter.split(entity), capacity(upgrades))) return false;
         entity.discard();
         return true;
     }

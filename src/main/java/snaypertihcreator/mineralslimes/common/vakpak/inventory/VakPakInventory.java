@@ -73,9 +73,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
             if (!type.isDedicatedZone()) continue;
 
-            int count = (int) slots.stream()
-                    .filter(slot -> slot.getType() == type)
-                    .count();
+            int count = (int) slots.stream().filter(slot -> slot.getType() == type).count();
 
             while (count < capacity.count(type)) {
                 slots.add(type.createEmptySlot());
@@ -89,12 +87,10 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
 
     public boolean canVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlot slot : slots) {
-            if (slot.isEmpty()) continue;
-            boolean ok = slot instanceof VakPakSlotEntity es ? es.mayAccept(entity) : slot.canStackEntity(entity);
-            if (ok) return true;
+            if (!slot.isEmpty() && slot.canStackEntity(entity, upgrades)) return true;
         }
         for (VakPakSlotType t : VakPakSlotType.allTypes()) {
-            if (!t.canCreateFromEntity(entity)) continue;
+            if (!t.asEntity().canCreate(entity, upgrades)) continue;
             if (!t.canCreateWith(upgrades)) continue;
             if (hasReceiverFor(t)) return true;
         }
@@ -102,18 +98,19 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
     }
 
     public boolean tryVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        int cap = VakPakSlotEntity.capacity(upgrades);
         VakPakUtil.EntitySplitter.Split split = null;
 
         for (VakPakSlot slot : slots) {
             if (slot.isEmpty()) continue;
             if (slot instanceof VakPakSlotEntity es) {
-                if (!es.mayAccept(entity)) continue;
+                if (!es.mayAccept(entity, upgrades)) continue;
                 if (split == null) split = VakPakUtil.EntitySplitter.split(entity);
-                if (es.insertSplit(split)) {
+                if (es.insertSplit(split, cap)) {
                     entity.discard();
                     return true;
                 }
-            } else if (slot.canStackEntity(entity) && slot.vacuumEntity(entity)) return true;
+            } else if (slot.canStackEntity(entity, upgrades) && slot.vacuumEntity(entity, upgrades)) return true;
         }
 
         VakPakSlot newSlot = createSlotFor(entity, upgrades);
@@ -125,7 +122,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
         for (VakPakSlot slot : slots)
             if (!slot.isEmpty() && slot.canStackBlock(ctx)) return true;
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
-            if (!type.canCreateFromBlock(ctx.getState())) continue;
+            if (!type.asBlock().canCreate(ctx.getState(), upgrades)) continue;
             if (!type.canCreateWith(upgrades)) continue;
             if (hasReceiverFor(type)) return true;
         }
@@ -145,10 +142,10 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
     @Nullable
     private VakPakSlot createSlotFor(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
-            if (!type.canCreateFromEntity(entity)) continue;
+            if (!type.asEntity().canCreate(entity, upgrades)) continue;
             if (!type.canCreateWith(upgrades)) continue;
             if (!hasReceiverFor(type)) continue;
-            VakPakSlot slot = type.createFromEntity(entity);
+            VakPakSlot slot = type.asEntity().create(entity, upgrades);
             if (slot != null) return slot;
         }
         return null;
@@ -157,10 +154,10 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
     @Nullable
     private VakPakSlot createSlotFor(VakPakVacuumContext ctx, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         for (VakPakSlotType type : VakPakSlotType.allTypes()) {
-            if (!type.canCreateFromBlock(ctx.getState())) continue;
+            if (!type.asBlock().canCreate(ctx.getState(), upgrades)) continue;
             if (!type.canCreateWith(upgrades)) continue;
             if (!hasReceiverFor(type)) continue;
-            VakPakSlot slot = type.createFromBlock(ctx);
+            VakPakSlot slot = type.asBlock().create(ctx);
             if (slot != null) return slot;
         }
         return null;
@@ -189,8 +186,10 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
     public int selectedIndex() { return selected; }
 
     public void clearSelected() {
-        if (!slots.get(selected).canBeReplaced()) return;
-        slots.set(selected, VakPakSlotEmpty.INSTANCE);
+        VakPakSlot current = slots.get(selected);
+        if (!current.canBeReplaced()) return;
+        slots.set(selected, current.getType().isDedicatedZone()
+                ? current.getType().createEmptySlot() : VakPakSlotEmpty.INSTANCE);
     }
 
     public void selectNext() { selected = (selected + 1) % slots.size(); }

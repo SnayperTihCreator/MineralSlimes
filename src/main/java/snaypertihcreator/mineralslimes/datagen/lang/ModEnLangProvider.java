@@ -1,13 +1,12 @@
 package snaypertihcreator.mineralslimes.datagen.lang;
 
 import net.minecraft.data.PackOutput;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.neoforged.neoforge.common.data.LanguageProvider;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.client.hub.VakPakHud;
+import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
+import snaypertihcreator.mineralslimes.common.fance.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotWater;
 import snaypertihcreator.mineralslimes.common.items.ModCreativeTabs;
@@ -16,8 +15,9 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEmpty;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.datagen.extra.CustomLangProvider;
 
-public class ModEnLangProvider extends LanguageProvider {
+public class ModEnLangProvider extends CustomLangProvider {
     public ModEnLangProvider(PackOutput output) {
         super(output, MineralSlimes.MODID, "en_us");
     }
@@ -66,6 +66,9 @@ public class ModEnLangProvider extends LanguageProvider {
             });
         }
 
+        add(ModBlocks.INDUCTOR.get(), "Inductor");
+        add(ModPartTypes.EMITTER_PART, "Emitter");
+
         add(ModSlimes.PINK.slimeType().displayName(), "Pink Slime");
         add(ModSlimes.ROCKY.slimeType().displayName(), "Rocky Slime");
         add(ModSlimes.TUBBY.slimeType().displayName(), "Tubby Slime");
@@ -75,16 +78,5 @@ public class ModEnLangProvider extends LanguageProvider {
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Plorts");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Slimes");
         add(SlimeContextTag.LIKE_FOODS_NONE, "None");
-    }
-
-    protected void addUpgrade(Component display, Component levelName, String name) {
-        add(display, name);
-        add(levelName, "%s %%s/%%s".formatted(name));
-    }
-
-    public void add(Component text, String value) {
-        if (text.getContents() instanceof TranslatableContents tc)
-            add(tc.getKey(), value);
-        else add(text.getString(), value);
     }
 }

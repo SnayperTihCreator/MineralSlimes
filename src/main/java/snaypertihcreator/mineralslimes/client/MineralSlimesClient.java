@@ -31,7 +31,6 @@ import snaypertihcreator.mineralslimes.client.entity.SlimeRenderer;
 import snaypertihcreator.mineralslimes.client.entity.WaterBulletRenderer;
 import snaypertihcreator.mineralslimes.client.item.VakPakRenderer;
 import snaypertihcreator.mineralslimes.client.models.FenceModelRegister;
-import snaypertihcreator.mineralslimes.client.models.VakPakModel;
 import snaypertihcreator.mineralslimes.client.models.WaterBulletModel;
 import snaypertihcreator.mineralslimes.client.texture.AnimatedTextureManager;
 import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;

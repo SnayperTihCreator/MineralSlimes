@@ -10,7 +10,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +22,15 @@ import java.util.Set;
 
 public final class VakPakUtil {
     private VakPakUtil() {}
+
+    public static final int BASE_CAPACITY = 16;
+
+    public static int getCapacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        if (upgrades == null) return BASE_CAPACITY;
+        var lever = upgrades.level(ModUpgradeTypes.SLOT_STACK);
+        if (lever % 2 == 0) return BASE_CAPACITY * (1 << (lever / 2));
+        else return (BASE_CAPACITY * 3 / 2) * (1 << ((lever - 1) / 2));
+    }
 
     public static final class EntitySplitter {
         private static final Set<String> UNIQUE = Set.of(
@@ -81,12 +93,10 @@ public final class VakPakUtil {
     }
 
     public static final class EntityGroup {
-        public static final int MAX_TOTAL = 64;
-
         public record Run(CompoundTag data, int count) {
             public static final Codec<Run> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                     CompoundTag.CODEC.fieldOf("data").forGetter(Run::data),
-                    Codec.intRange(1, MAX_TOTAL).fieldOf("count").forGetter(Run::count)
+                    Codec.intRange(1, 64).fieldOf("count").forGetter(Run::count)
             ).apply(inst, Run::new));
         }
 
@@ -141,7 +151,6 @@ public final class VakPakUtil {
         public @NotNull @Unmodifiable List<Run> runs() { return List.copyOf(stack); }
         public int total() { return total; }
         @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-        public boolean isFull() { return total >= MAX_TOTAL; }
         public boolean isEmpty() { return stack.isEmpty(); }
 
         @Contract(" -> new")

@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
 public abstract class VakPakSlot {
@@ -21,8 +22,8 @@ public abstract class VakPakSlot {
         return canBeReplaced() && !newType.isDedicatedZone();
     }
 
-    public boolean canStackEntity(Entity entity) { return false; }
-    public boolean vacuumEntity(Entity entity) { return false; }
+    public boolean canStackEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) { return false; }
+    public boolean vacuumEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) { return false; }
 
     public boolean canStackBlock(VakPakVacuumContext ctx) { return false; }
     public boolean vacuumBlock(VakPakVacuumContext ctx) { return false; }

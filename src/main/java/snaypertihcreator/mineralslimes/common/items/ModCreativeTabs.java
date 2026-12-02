@@ -8,6 +8,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import snaypertihcreator.mineralslimes.MineralSlimes;
+import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 
 public final class ModCreativeTabs {
@@ -33,6 +34,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.TOOL);
 
                 for (var holder : ModItems.ITEMS.getEntries()) {
+                    if (holder.get() == ModBlocks.CORRAL.asItem()) continue;
                     if (holder.get().components().has(DataComponents.FOOD)) output.accept(holder.get());
                     if (holder.get() instanceof BlockItem item) output.accept(item);
                     if (holder.get() instanceof CorralPartItem<?> item) output.accept(item);

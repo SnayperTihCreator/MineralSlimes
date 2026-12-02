@@ -74,7 +74,7 @@ public final class VakPakSlotRenderers {
             ItemStack stack = itemSlot.getStack();
             if (stack.isEmpty()) return;
             gfx.renderItem(stack, x, y);
-            renderCount(stack.getCount(), gfx, mc, x, y, size);
+            renderCount(itemSlot.amount(), gfx, mc, x, y, size);
         }
     }
 
