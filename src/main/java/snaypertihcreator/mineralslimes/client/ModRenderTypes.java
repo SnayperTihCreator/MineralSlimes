@@ -23,17 +23,19 @@ public final class ModRenderTypes extends RenderStateShard{
         return "%s_%s".formatted(MineralSlimes.MODID, name);
     }
 
-    private static final ShaderStateShard GLITCH_SLIME_SHADER =
-            new ShaderStateShard(() -> ClientShaders.glitchSlime);
+    private static final ShaderStateShard GLITCH_ENTITY_SHADER =
+            new ShaderStateShard(() -> ClientShaders.glitchEntity);
+    private static final ShaderStateShard GLITCH_ENTITY_TRANSLUCENT_SHADER =
+            new ShaderStateShard(() -> ClientShaders.glitchEntityTranslucent);
     private static final ShaderStateShard FIELD_WALL_SHADER =
             new ShaderStateShard(() -> ClientShaders.fieldWall);
 
-    public static final Function<ResourceLocation, RenderType> glitchSlime = Util.memoize(resource -> RenderType.create(
-            names("quantum_slime"),
+    public static final Function<ResourceLocation, RenderType> glitchEntityTranslucent = Util.memoize(resource -> RenderType.create(
+            names("quantum_slime_translucent"),
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256,
-            false, false,
+            false, true,
             RenderType.CompositeState.builder()
-                    .setShaderState(GLITCH_SLIME_SHADER)
+                    .setShaderState(GLITCH_ENTITY_TRANSLUCENT_SHADER)
                     .setTextureState(new TextureStateShard(resource, false, false))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setWriteMaskState(COLOR_DEPTH_WRITE)
@@ -42,6 +44,21 @@ public final class ModRenderTypes extends RenderStateShard{
                     .setCullState(NO_CULL)
                     .createCompositeState(true)
             ));
+
+    public static final Function<ResourceLocation, RenderType> glitchEntity = Util.memoize(resource -> RenderType.create(
+            names("quantum_slime_solid"),
+            DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256,
+            false, false,
+            RenderType.CompositeState.builder()
+                .setShaderState(GLITCH_ENTITY_SHADER)
+                .setTextureState(new TextureStateShard(resource, false, false))
+                .setTransparencyState(RenderStateShard.NO_TRANSPARENCY)
+                .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
+                .setLightmapState(RenderStateShard.LIGHTMAP)
+                .setOverlayState(RenderStateShard.OVERLAY)
+                .setCullState(RenderStateShard.NO_CULL)
+                .createCompositeState(true)
+    ));
 
     public static final RenderType FIELD_WALL = RenderType.create(
             names("field_wall"),

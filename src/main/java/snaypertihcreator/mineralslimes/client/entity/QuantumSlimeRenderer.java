@@ -17,7 +17,9 @@ public class QuantumSlimeRenderer<T extends QuantumSlimeEntity> extends SlimeRen
     @Override
     protected @Nullable RenderType getRenderTypeForBone(GeoBone bone, T animatable, @Nullable ResourceLocation boneTexture) {
         if (animatable.isQuantumPhase() && !"face".equals(bone.getName())) {
-            return ModRenderTypes.glitchSlime.apply(boneTexture != null ? boneTexture : this.baseTexture);
+            if ("cover".equals(bone.getName()))
+                return ModRenderTypes.glitchEntityTranslucent.apply(boneTexture != null ? boneTexture : this.baseTexture);
+            return ModRenderTypes.glitchEntity.apply(boneTexture != null ? boneTexture : this.baseTexture);
         }
         return super.getRenderTypeForBone(bone, animatable, boneTexture);
     }

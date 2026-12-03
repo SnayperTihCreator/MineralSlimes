@@ -1,6 +1,6 @@
 {
-  "vertex": "mineralslimes:quantum_slime",
-  "fragment": "mineralslimes:quantum_slime",
+  "vertex": "mineralslimes:glitch_entity",
+  "fragment": "mineralslimes:glitch_entity_translucent",
   "samplers": [
     { "name": "Sampler0" },
     { "name": "Sampler1" },
