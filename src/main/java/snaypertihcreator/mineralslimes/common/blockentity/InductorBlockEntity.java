@@ -11,12 +11,13 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
@@ -29,14 +30,30 @@ import java.util.*;
 public class InductorBlockEntity extends CorralBlockEntity {
     public static final int MAX_FIELD_RANGE = 8;
     public static final int MAX_COLUMN_SCAN = 16;
-    public static final float FACE_TOLERANCE = FencePart.STEP * 1.5F;
-    public static final double WALL_SURFACE = 0.06F;
-    public static final double WALL_DETECT = 0.5F;
+    public static final float FACE_TOLERANCE = FencePart.STEP * 1.5F; // Допуск совпадения угла (22.5°)
+    public static final double WALL_SURFACE = 0.06;
+    public static final double WALL_DETECT = 0.5;
     public static final double WALL_HEIGHT = 0.95;
-    public static final double WALL_END = EmitterPart.ATTACHED_RADIUS;
-    private static final double WALL_DEPTH = 0.05;
+    public static final double WALL_DEPTH = 0.04;
 
-    private record EmitterRef(BlockPos pos, float angle) {}
+    public record EmitterRef(BlockPos pos, float angle) {}
+
+    public record OrientedWall(Vec3 start, Vec3 end, double y0, double y1, Vec3 normal) {
+        public Vec3[] getPrismVertices(double halfThickness) {
+            Vec3 n = normal.scale(halfThickness);
+            return new Vec3[] {
+                    start.add(n).vectorTo(new Vec3(0, y0, 0)),
+                    end.add(n).vectorTo(new Vec3(0, y0, 0)),
+                    end.subtract(n).vectorTo(new Vec3(0, y0, 0)),
+                    start.subtract(n).vectorTo(new Vec3(0, y0, 0)),
+
+                    start.add(n).vectorTo(new Vec3(0, y1, 0)),
+                    end.add(n).vectorTo(new Vec3(0, y1, 0)),
+                    end.subtract(n).vectorTo(new Vec3(0, y1, 0)),
+                    start.subtract(n).vectorTo(new Vec3(0, y1, 0))
+            };
+        }
+    }
 
     private final Set<BlockPos> neighbors = new HashSet<>();
     private boolean fieldDirty = false;
@@ -77,12 +94,19 @@ public class InductorBlockEntity extends CorralBlockEntity {
         boolean changed = false;
         List<EmitterRef> mine = collectEmitters(level, getBlockPos());
 
-        for (BlockPos other : List.copyOf(neighbors))
-            if (!canLink(level, other, mine)) { removeEdge(level, other); changed = true; }
+        for (BlockPos other : List.copyOf(neighbors)) {
+            if (!canLink(level, other, mine)) {
+                removeEdge(level, other);
+                changed = true;
+            }
+        }
 
         for (BlockPos ind : inductorsAround(level)) {
             if (ind.equals(getBlockPos()) || neighbors.contains(ind)) continue;
-            if (canLink(level, ind, mine)) { addEdge(level, ind); changed = true; }
+            if (canLink(level, ind, mine)) {
+                addEdge(level, ind);
+                changed = true;
+            }
         }
         if (changed) syncToClient();
     }
@@ -91,51 +115,81 @@ public class InductorBlockEntity extends CorralBlockEntity {
         if (neighbors.isEmpty()) return;
         List<EmitterRef> mine = collectEmitters(level, getBlockPos());
         boolean changed = false;
-        for (BlockPos other : List.copyOf(neighbors))
-            if (!canLink(level, other, mine)) { removeEdge(level, other); changed = true; }
+        for (BlockPos other : List.copyOf(neighbors)) {
+            if (!canLink(level, other, mine)) {
+                removeEdge(level, other);
+                changed = true;
+            }
+        }
         if (changed) syncToClient();
     }
 
     private boolean canLink(ServerLevel level, BlockPos otherInd, List<EmitterRef> mine) {
         if (!(level.getBlockEntity(otherInd) instanceof InductorBlockEntity other)) return false;
-        if (other.columnHeight(level) != columnHeight(level)) return false;
+
+        int h = columnHeight(level);
+        if (other.columnHeight(level) != h) return false;
+
+        if (distSqr(getBlockPos(), otherInd) > (double) MAX_FIELD_RANGE * MAX_FIELD_RANGE) return false;
 
         List<EmitterRef> theirs = other.collectEmitters(level, otherInd);
-        if (mine.isEmpty() || mine.size() != theirs.size()) return false;
+        if (mine.isEmpty() || theirs.isEmpty()) return false;
 
-        for (EmitterRef e : mine) {
-            boolean ok = false;
-            for (EmitterRef f : theirs) {
-                if (f.pos().getY() == e.pos().getY()
-                        && faceEachOther(e, f)
-                        && distSqr(e.pos(), f.pos()) <= (double) MAX_FIELD_RANGE * MAX_FIELD_RANGE
-                        && pathClear(level, e.pos(), f.pos())) { ok = true; break; }
+        int yTop = getBlockPos().getY();
+        int yBottom = yTop - h;
+
+        for (int y = yBottom; y <= yTop; y++) {
+            boolean layerMatched = false;
+            for (EmitterRef e : mine) {
+                if (e.pos().getY() != y) continue;
+                for (EmitterRef f : theirs) {
+                    if (f.pos().getY() != y) continue;
+
+                    if (faceEachOther(e, f) && pathClear(level, e.pos(), f.pos())) {
+                        layerMatched = true;
+                        break;
+                    }
+                }
+                if (layerMatched) break;
             }
-            if (!ok) return false;
+            if (!layerMatched) return false;
         }
+
         return true;
     }
 
-    @SuppressWarnings("deprecation")
-    private List<BlockPos> inductorsAround(ServerLevel level) {
+    private @NotNull List<BlockPos> inductorsAround(ServerLevel level) {
         List<BlockPos> out = new ArrayList<>();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int dy = -MAX_COLUMN_SCAN; dy <= MAX_COLUMN_SCAN; dy++) {
-            int y = getBlockPos().getY() + dy;
-            if (y < level.getMinBuildHeight() || y > level.getMaxBuildHeight()) continue;
-            for (int dx = -MAX_FIELD_RANGE; dx <= MAX_FIELD_RANGE; dx++) {
-                for (int dz = -MAX_FIELD_RANGE; dz <= MAX_FIELD_RANGE; dz++) {
-                    if (dx * dx + dz * dz > (double) MAX_FIELD_RANGE * MAX_FIELD_RANGE) continue;
-                    m.set(getBlockPos().getX() + dx, y, getBlockPos().getZ() + dz);
-                    if (!level.hasChunkAt(m)) continue;
-                    if (level.getBlockState(m).getBlock() instanceof InductorBlock) out.add(m.immutable());
+        int originX = getBlockPos().getX();
+        int originY = getBlockPos().getY();
+        int originZ = getBlockPos().getZ();
+
+        for (int dx = -MAX_FIELD_RANGE; dx <= MAX_FIELD_RANGE; dx++) {
+            for (int dz = -MAX_FIELD_RANGE; dz <= MAX_FIELD_RANGE; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                if (dx * dx + dz * dz > MAX_FIELD_RANGE * MAX_FIELD_RANGE) continue;
+                int targetX = originX + dx;
+                int targetZ = originZ + dz;
+
+                m.set(targetX, originY, targetZ);
+                if (!level.isLoaded(m)) continue;
+
+                for (int dy = -MAX_COLUMN_SCAN; dy <= MAX_COLUMN_SCAN; dy++) {
+                    int y = originY + dy;
+                    if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) continue;
+
+                    m.set(targetX, y, targetZ);
+                    if (level.getBlockState(m).getBlock() instanceof InductorBlock) {
+                        out.add(m.immutable());
+                    }
                 }
             }
         }
         return out;
     }
 
-    private void addEdge(ServerLevel level, BlockPos other) {
+    private void addEdge(@NotNull ServerLevel level, @NotNull BlockPos other) {
         neighbors.add(other.immutable());
         if (level.getBlockEntity(other) instanceof InductorBlockEntity o) {
             o.neighbors.add(getBlockPos().immutable());
@@ -144,7 +198,7 @@ public class InductorBlockEntity extends CorralBlockEntity {
         setChanged();
     }
 
-    private void removeEdge(ServerLevel level, BlockPos other) {
+    private void removeEdge(@NotNull ServerLevel level, BlockPos other) {
         neighbors.remove(other);
         if (level.getBlockEntity(other) instanceof InductorBlockEntity o) {
             o.neighbors.remove(getBlockPos());
@@ -153,12 +207,13 @@ public class InductorBlockEntity extends CorralBlockEntity {
         setChanged();
     }
 
-    private static Vec3 facing(float angleDeg) {
+    @Contract("_ -> new")
+    public static @NotNull Vec3 facing(float angleDeg) {
         double rad = Math.toRadians(angleDeg);
         return new Vec3(Math.sin(rad), 0, -Math.cos(rad));
     }
 
-    public static Vec3 anchor(BlockPos pos, float angleDeg) {
+    public static @NotNull Vec3 anchor(@NotNull BlockPos pos, float angleDeg) {
         Vec3 dir = facing(angleDeg);
         return new Vec3(
                 pos.getX() + 0.5 + dir.x * EmitterPart.ATTACHED_RADIUS,
@@ -168,39 +223,46 @@ public class InductorBlockEntity extends CorralBlockEntity {
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private static boolean faceEachOther(EmitterRef a, EmitterRef b) {
+    private static boolean faceEachOther(@NotNull EmitterRef a, @NotNull EmitterRef b) {
         Vec3 pa = anchor(a.pos(), a.angle());
         Vec3 pb = anchor(b.pos(), b.angle());
         Vec3 toB = new Vec3(pb.x - pa.x, 0, pb.z - pa.z);
-        if (toB.lengthSqr() < 1.0) return false;
+        if (toB.lengthSqr() < 0.25) return false;
         toB = toB.normalize();
+
         double cosTol = Math.cos(Math.toRadians(FACE_TOLERANCE));
         Vec3 dirA = facing(a.angle());
         Vec3 dirB = facing(b.angle());
+
         if (dirA.x * toB.x + dirA.z * toB.z < cosTol) return false;
         return dirB.x * -toB.x + dirB.z * -toB.z >= cosTol;
     }
 
-    private List<EmitterRef> collectEmitters(ServerLevel level, BlockPos indPos) {
+    private @NotNull List<EmitterRef> collectEmitters(@NotNull Level level, BlockPos indPos) {
         List<EmitterRef> out = new ArrayList<>();
-        if (level.getBlockEntity(indPos) instanceof CorralBlockEntity self)
-            for (FencePart part : self.getParts())
-                if (part instanceof EmitterPart ep) { out.add(new EmitterRef(indPos.immutable(), ep.getAngle())); break; }
+        if (level.getBlockEntity(indPos) instanceof CorralBlockEntity self) {
+            for (FencePart part : self.getParts()) {
+                if (part instanceof EmitterPart ep) {
+                    out.add(new EmitterRef(indPos.immutable(), ep.getAngle()));
+                }
+            }
+        }
         BlockPos cursor = indPos.below();
         for (int i = 0; i < MAX_COLUMN_SCAN && cursor.getY() >= level.getMinBuildHeight(); i++) {
             if (!(level.getBlockState(cursor).getBlock() instanceof CorralBlock)) break;
-            if (level.getBlockEntity(cursor) instanceof CorralBlockEntity corral)
-                for (FencePart part : corral.getParts())
+            if (level.getBlockEntity(cursor) instanceof CorralBlockEntity corral) {
+                for (FencePart part : corral.getParts()) {
                     if (part instanceof EmitterPart ep) {
                         out.add(new EmitterRef(cursor.immutable(), ep.getAngle()));
-                        break;
                     }
+                }
+            }
             cursor = cursor.below();
         }
         return out;
     }
 
-    public static int columnHeight(Level level, BlockPos top) {
+    public static int columnHeight(Level level, @NotNull BlockPos top) {
         int h = 0;
         BlockPos cursor = top.below();
         for (int i = 0; i < MAX_COLUMN_SCAN && cursor.getY() >= level.getMinBuildHeight(); i++) {
@@ -211,7 +273,7 @@ public class InductorBlockEntity extends CorralBlockEntity {
         return h;
     }
 
-    private int columnHeight(ServerLevel level) {
+    private int columnHeight(Level level) {
         return columnHeight(level, getBlockPos());
     }
 
@@ -233,22 +295,58 @@ public class InductorBlockEntity extends CorralBlockEntity {
         return true;
     }
 
-    private static double distSqr(BlockPos a, BlockPos b) {
+    private static double distSqr(@NotNull BlockPos a, @NotNull BlockPos b) {
         double dx = a.getX() - b.getX(), dz = a.getZ() - b.getZ();
         return dx * dx + dz * dz;
-//        a.distSqr(b);
+    }
+
+    @Nullable
+    public OrientedWall getOrientedWall(Level level, BlockPos otherInd) {
+        List<EmitterRef> mine = collectEmitters(level, getBlockPos());
+        if (!(level.getBlockEntity(otherInd) instanceof InductorBlockEntity other)) return null;
+        List<EmitterRef> theirs = other.collectEmitters(level, otherInd);
+
+        EmitterRef myEmitter = null;
+        EmitterRef theirEmitter = null;
+        for (EmitterRef e : mine) {
+            for (EmitterRef f : theirs) {
+                if (e.pos().getY() == getBlockPos().getY() && f.pos().getY() == otherInd.getY() && faceEachOther(e, f)) {
+                    myEmitter = e;
+                    theirEmitter = f;
+                    break;
+                }
+            }
+            if (myEmitter != null) break;
+        }
+
+        Vec3 start = myEmitter != null ? anchor(myEmitter.pos(), myEmitter.angle()) : Vec3.atCenterOf(getBlockPos());
+        Vec3 end = theirEmitter != null ? anchor(theirEmitter.pos(), theirEmitter.angle()) : Vec3.atCenterOf(otherInd);
+
+        Vec3 seg = new Vec3(end.x - start.x, 0, end.z - start.z);
+        double len = seg.length();
+        if (len < 0.2) return null;
+
+        Vec3 dir = seg.scale(1.0 / len);
+        Vec3 normal = new Vec3(-dir.z, 0, dir.x); // Перпендикуляр толщины
+
+        double h = columnHeight(level, getBlockPos());
+        double y0 = getBlockPos().getY() - h;
+        double y1 = y0 + (h + 1) * WALL_HEIGHT;
+
+        return new OrientedWall(start, end, y0, y1, normal);
     }
 
     private void applyWallCollision(ServerLevel level) {
         if (neighbors.isEmpty()) return;
         for (BlockPos other : neighbors) {
             if (getBlockPos().compareTo(other) >= 0) continue;
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, detectBox(other, level)))
-                if (e instanceof PathfinderMob) collideWithPlane(e, other, level);
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, detectBox(other, level))) {
+                if (e instanceof Mob) collideWithPlane(e, other, level);
+            }
         }
     }
 
-    private AABB detectBox(BlockPos otherInd, ServerLevel level) {
+    private @NotNull AABB detectBox(BlockPos otherInd, ServerLevel level) {
         double h = columnHeight(level, getBlockPos());
         double y0 = getBlockPos().getY() - h;
         double y1 = y0 + (h + 1) * WALL_HEIGHT;
@@ -257,46 +355,21 @@ public class InductorBlockEntity extends CorralBlockEntity {
         return new AABB(Math.min(a.x, b.x) - 0.6, y0 - 0.5, Math.min(a.z, b.z) - 0.6, Math.max(a.x, b.x) + 0.6, y1, Math.max(a.z, b.z) + 0.6);
     }
 
-    @Nullable
-    public AABB fieldVolume(Level level, BlockPos other) {
-        Vec3 a = Vec3.atCenterOf(getBlockPos());
-        Vec3 b = Vec3.atCenterOf(other);
-        double dx = b.x - a.x, dz = b.z - a.z;
-        double len = Math.sqrt(dx * dx + dz * dz);
-        if (len < 1.0) return null;
-
-        double drawn = len - WALL_END * 2;
-        if (drawn < 0.25) return null;
-
-        double h = columnHeight(level, getBlockPos());
-        double y0 = getBlockPos().getY() - h;
-        double y1 = y0 + (h + 1) * WALL_HEIGHT;
-
-        double nx = dx / len, nz = dz / len;
-        double midX = (a.x + b.x) * 0.5, midZ = (a.z + b.z) * 0.5;
-        double halfLen = drawn * 0.5;
-
-        double ex = Math.abs(nx) * halfLen + Math.abs(nz) * WALL_DEPTH;
-        double ez = Math.abs(nz) * halfLen + Math.abs(nx) * WALL_DEPTH;
-
-        return new AABB(midX - ex, y0, midZ - ez, midX + ex, y1, midZ + ez);
-    }
-
     private void collideWithPlane(LivingEntity e, BlockPos otherInd, ServerLevel level) {
-        Vec3 a = Vec3.atCenterOf(getBlockPos());
-        Vec3 b = Vec3.atCenterOf(otherInd);
+        OrientedWall wall = getOrientedWall(level, otherInd);
+        if (wall == null) return;
+
+        Vec3 a = wall.start();
+        Vec3 b = wall.end();
         Vec3 seg = new Vec3(b.x - a.x, 0, b.z - a.z);
         double len = seg.length();
-        if (len < 1.0) return;
-        Vec3 dir = seg.scale(1.0 / len);
-        Vec3 nrm = new Vec3(-dir.z, 0, dir.x);
+        if (len < 0.2) return;
 
-        double h = columnHeight(level, getBlockPos());
-        double y0 = getBlockPos().getY() - h;
-        double y1 = y0 + (h + 1) * WALL_HEIGHT;
+        Vec3 dir = seg.scale(1.0 / len);
+        Vec3 nrm = wall.normal();
 
         AABB bb = e.getBoundingBox();
-        if (bb.maxY <= y0 || bb.minY >= y1) return;
+        if (bb.maxY <= wall.y0() || bb.minY >= wall.y1()) return;
 
         double halfW = e.getBbWidth() * 0.5;
         Vec3 rel = e.position().subtract(a);
@@ -311,7 +384,7 @@ public class InductorBlockEntity extends CorralBlockEntity {
         if (Math.abs(pd) <= 1.5 && Math.signum(pd) != 0 && Math.signum(pd) != Math.signum(d)) {
             Vec3 prevRel = new Vec3(e.xo - a.x, 0, e.zo - a.z);
             double pt = prevRel.x * dir.x + prevRel.z * dir.z;
-            if (pt >= 0 && pt <= len && e.yo >= y0 && e.yo <= y1) {
+            if (pt >= 0 && pt <= len && e.yo >= wall.y0() && e.yo <= wall.y1()) {
                 e.setPos(e.xo, e.yo, e.zo);
                 return;
             }
@@ -339,7 +412,7 @@ public class InductorBlockEntity extends CorralBlockEntity {
         tag.put("FieldNeighbors", list);
     }
 
-    public void loadFieldData(CompoundTag tag) {
+    public void loadFieldData(@NotNull CompoundTag tag) {
         neighbors.clear();
         ListTag list = tag.getList("FieldNeighbors", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++)

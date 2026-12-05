@@ -16,7 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -35,9 +34,10 @@ import javax.annotation.Nullable;
 import java.util.*;
 
 public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReactableBE {
+    public static final int MAX_PARTS = 8;
 
     @Nullable private Block storedFence;
-    private final List<FencePart> parts =  new ArrayList<>();
+    private final List<FencePart> parts = new ArrayList<>();
     @Nullable private BlockPos controllerPos;
     @Nullable private Set<BlockPos> structure;
 
@@ -49,6 +49,7 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
         super(type, pos, blockState);
     }
 
+    @SuppressWarnings("unused")
     @Nullable
     public Block getStoredFence() {
         return storedFence;
@@ -84,45 +85,63 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends Comparable<T>> BlockState setSide(BlockState state, Property<T> prop, boolean connected) {
+    private static <T extends Comparable<T>> @NotNull BlockState setSide(@NotNull BlockState state, Property<T> prop, boolean connected) {
         return state.setValue(prop, (T) (connected ? WallSide.LOW : WallSide.NONE));
     }
 
     public List<FencePart> getParts() { return Collections.unmodifiableList(parts); }
 
-    public boolean addPart(FencePartType<?> type, float angle){
-        if (getPart(type, angle) != null) return false;
-        FencePart part = type.create(this, angle);
+    @Nullable
+    public FencePart getPartAt(float angle) {
+        float snapped = FencePart.snap(angle, FencePart.STEP);
+        for (FencePart part : parts) {
+            if (Math.abs(angleDiff(part.getAngle(), snapped)) < 0.01F) {
+                return part;
+            }
+        }
+        return null;
+    }
+
+    public boolean addPart(FencePartType<?> type, float angle) {
+        if (parts.size() >= MAX_PARTS) return false;
+
+        float snappedAngle = FencePart.snap(angle, FencePart.STEP);
+
+        if (getPartAt(snappedAngle) != null) return false;
+
+        FencePart part = type.create(this, snappedAngle);
         parts.add(part);
         part.onAttached();
         syncToClient();
         return true;
     }
 
-    public void removePart(FencePart part){
+    public void removePart(FencePart part) {
         if (!parts.remove(part)) return;
         part.onRemoved();
         syncToClient();
     }
 
+    @SuppressWarnings("unused")
     @Nullable
-    public FencePart getPart(FencePartType<?> type, float angle){
-        for(FencePart part: parts){
-            if (part.getType().equals(type) && Math.abs(angleDiff(part.getAngle(), angle)) < 0.01F)
+    public FencePart getPart(FencePartType<?> type, float angle) {
+        float snapped = FencePart.snap(angle, FencePart.STEP);
+        for (FencePart part : parts) {
+            if (part.getType().equals(type) && Math.abs(angleDiff(part.getAngle(), snapped)) < 0.01F)
                 return part;
         }
         return null;
     }
 
     @Nullable
-    public FencePart getPartNear(float angle, float tolerance){
+    public FencePart getPartNear(float angle, float tolerance) {
         FencePart best = null;
         float bestDiff = Float.MAX_VALUE;
 
-        for (FencePart part : parts){
+        for (FencePart part : parts) {
             float diff = Math.abs(angleDiff(part.getAngle(), angle));
 
-            if (diff <= tolerance && diff < bestDiff){
+            if (diff <= tolerance && diff < bestDiff) {
                 best = part;
                 bestDiff = diff;
             }
@@ -130,11 +149,16 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
         return best;
     }
 
+    @SuppressWarnings("UnusedReturnValue")
     public boolean rotatePart(FencePart part, float newAngle) {
         if (!parts.contains(part)) return false;
-        FencePart occupant = getPart(part.getType(), newAngle);
+        float snapped = FencePart.snap(newAngle, FencePart.STEP);
+
+        FencePart occupant = getPartAt(snapped);
         if (occupant != null && occupant != part) return false;
-        part.setAngle(FencePart.snap(newAngle, FencePart.STEP));
+
+        part.setAngle(snapped);
+        syncToClient();
         return true;
     }
 
@@ -148,8 +172,8 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
         return part;
     }
 
-    public static float angleDiff(float a, float b){
-        float d = (a-b + 180F) % 360F;
+    public static float angleDiff(float a, float b) {
+        float d = (a - b + 180F) % 360F;
         if (d < 0) d += 360F;
         return d - 180F;
     }
@@ -159,17 +183,16 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
         for (FencePart part : parts) part.tick();
     }
 
-    public void syncToClient(){
+    public void syncToClient() {
         setChanged();
-        if(level==null) return;
-        if(level.isClientSide) return;
+        if (level == null || level.isClientSide) return;
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     @Override
     public void onVakPakVacuum(VakPakVacuumContext ctx) {
-        Vec3 hit = ctx.getHitLocation() != null ? ctx.getHitLocation(): ctx.getPos().getCenter();
-        FencePart part = getPartNear(FencePart.angleFrom(ctx.getPos(), hit), FencePart.STEP/2F);
+        Vec3 hit = ctx.getHitLocation() != null ? ctx.getHitLocation() : ctx.getPos().getCenter();
+        FencePart part = getPartNear(FencePart.angleFrom(ctx.getPos(), hit), FencePart.STEP / 2F);
         if (part != null) part.onVakPakVacuum(ctx);
     }
 
@@ -199,7 +222,7 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.loadAdditional(tag, registries);
 
-        if (tag.contains("fence", Tag.TAG_STRING)){
+        if (tag.contains("fence", Tag.TAG_STRING)) {
             ResourceLocation id = ResourceLocation.tryParse(tag.getString("fence"));
             Block block = id == null ? null : BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
             if (block != null && block != Blocks.AIR) storedFence = block;
@@ -208,28 +231,29 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
         parts.clear();
         ListTag list = tag.getList("parts", ListTag.TAG_COMPOUND);
         for (var i = 0; i < list.size(); i++) {
+            if (this.parts.size() >= MAX_PARTS) break;
             try {
                 FencePart part = FencePart.load(this, registries, list.getCompound(i));
                 if (part != null) this.parts.add(part);
-            } catch (IllegalArgumentException ignored) {} // ИГНОРИМ
+            } catch (IllegalArgumentException ignored) {}
         }
 
         if (tag.contains("controller")) controllerPos = BlockPos.of(tag.getLong("controller"));
-        if (tag.contains("structure")){
+        if (tag.contains("structure")) {
             long[] packed = tag.getLongArray("structure");
             Set<BlockPos> structure = new HashSet<>(packed.length);
-            for (var packedPos: packed) structure.add(BlockPos.of(packedPos));
+            for (var packedPos : packed) structure.add(BlockPos.of(packedPos));
             this.structure = structure;
         }
     }
 
-    public void dropAndClearParts(Level level, BlockPos pos){
-        for (FencePart part : parts){
+    public void dropAndClearParts(Level level, BlockPos pos) {
+        for (FencePart part : parts) {
             part.onRemoved();
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), part.getType().createStack());
         }
         if (storedFence != null)
-            Containers.dropItemStack(level, pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5, new ItemStack(storedFence));
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, new ItemStack(storedFence));
         parts.clear();
     }
 
