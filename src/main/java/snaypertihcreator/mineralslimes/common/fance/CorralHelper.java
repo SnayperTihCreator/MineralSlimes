@@ -6,6 +6,7 @@ import java.util.Queue;
 import java.util.Set;
 
 import net.minecraft.world.level.block.WallBlock;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -29,12 +30,12 @@ public final class CorralHelper {
 
     private CorralHelper() {}
 
-    public static boolean isConvertibleFence(BlockState state) {
+    public static boolean isConvertibleFence(@NotNull BlockState state) {
         if (state.getBlock() instanceof CorralBlock) return false;
         return state.is(BlockTags.FENCES) || state.getBlock() instanceof WallBlock;
     }
 
-    public static BlockState makeCorralState(BlockState fenceState) {
+    public static BlockState makeCorralState(@NotNull BlockState fenceState) {
         BlockState corral = ModBlocks.CORRAL.get().defaultBlockState();
         if (fenceState.hasProperty(BlockStateProperties.WATERLOGGED)
                 && fenceState.getValue(BlockStateProperties.WATERLOGGED)) {
@@ -44,7 +45,7 @@ public final class CorralHelper {
     }
 
     @Nullable
-    public static CorralBlockEntity convertFenceToCorral(Level level, BlockPos pos, boolean playSound) {
+    public static CorralBlockEntity convertFenceToCorral(@NotNull Level level, BlockPos pos, boolean playSound) {
         BlockState fence = level.getBlockState(pos);
         if (!isConvertibleFence(fence)) return null;
 
@@ -59,11 +60,11 @@ public final class CorralHelper {
         return corral;
     }
 
-    public static void scheduleRescan(Level level, BlockPos rootPos) {
+    public static void scheduleRescan(@NotNull Level level, BlockPos rootPos) {
         level.scheduleTick(rootPos, ModBlocks.CORRAL.get(), 2);
     }
 
-    public static void onScheduledTick(Level level, BlockPos rootPos) {
+    public static void onScheduledTick(@NotNull Level level, BlockPos rootPos) {
         if (!(level.getBlockEntity(rootPos) instanceof CorralBlockEntity root)) return;
         if (!root.isStructureRoot()) return;
 
@@ -74,7 +75,7 @@ public final class CorralHelper {
         rescan(level, rootPos);
     }
 
-    public static void rescan(Level level, BlockPos rootPos) {
+    public static void rescan(@NotNull Level level, @NotNull BlockPos rootPos) {
         if (!(level.getBlockState(rootPos.above()).getBlock() instanceof InductorBlock)) return;
         if (!(level.getBlockState(rootPos).getBlock() instanceof CorralBlock)) return;
         if (!(level.getBlockEntity(rootPos) instanceof CorralBlockEntity root)) return;
@@ -103,7 +104,7 @@ public final class CorralHelper {
         root.setStructure(structure);
     }
 
-    private static void tryAbsorb(Level level, Set<BlockPos> structure, Queue<BlockPos> queue, BlockPos rootPos, BlockPos pos) {
+    private static void tryAbsorb(Level level, @NotNull Set<BlockPos> structure, Queue<BlockPos> queue, BlockPos rootPos, BlockPos pos) {
         if (structure.contains(pos)) return;
 
         BlockState state = level.getBlockState(pos);
@@ -121,7 +122,7 @@ public final class CorralHelper {
         }
     }
 
-    public static boolean isChargedColumn(Level level, BlockPos pos) {
+    public static boolean isChargedColumn(@NotNull Level level, @NotNull BlockPos pos) {
         BlockPos cursor = pos.above();
         while (cursor.getY() <= level.getMaxBuildHeight()) {
             BlockState state = level.getBlockState(cursor);
@@ -140,7 +141,7 @@ public final class CorralHelper {
         scheduleRescan(level, top);
     }
 
-    public static void dissolve(Level level, BlockPos rootPos) {
+    public static void dissolve(@NotNull Level level, BlockPos rootPos) {
         if (!(level.getBlockEntity(rootPos) instanceof CorralBlockEntity root)) return;
 
         Set<BlockPos> old = root.getStructure();

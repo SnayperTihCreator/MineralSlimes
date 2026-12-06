@@ -9,6 +9,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
@@ -47,7 +48,6 @@ public final class SlimeFeeding {
         this.reservedFood = null;
     }
 
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isTakenByOther(Entity food) {
         List<AbstractSlimeEntity> others = slime.level().getEntitiesOfClass(
                 AbstractSlimeEntity.class,
@@ -67,7 +67,7 @@ public final class SlimeFeeding {
         this.eatingTarget = target;
         this.reservedFood = target;
         this.eatTimer = Math.max(slime.slimeType().eatDurationTicks(),
-                slime.slimeType().eatGrabTick() + 1); // гарантируем достижимый grabTick
+                slime.slimeType().eatGrabTick() + 1);
         this.ateSomething = false;
         this.eatenNutrition = 0;
         this.isDoubleProduct = false;
@@ -76,7 +76,7 @@ public final class SlimeFeeding {
         return true;
     }
 
-    private static int nutritionOf(ItemStack stack) {
+    private static int nutritionOf(@NotNull ItemStack stack) {
         FoodProperties props = stack.get(DataComponents.FOOD);
         return props != null ? Math.max(1, props.nutrition()) * NUTRITION_SCALE : NUTRITION_SCALE;
     }
@@ -113,14 +113,12 @@ public final class SlimeFeeding {
         this.ateSomething = false;
     }
 
-    @SuppressWarnings("RedundantIfStatement")
-    public boolean canEat(ItemStack stack) {
+    public boolean canEat(@NotNull ItemStack stack) {
         if (stack.isEmpty()) return false;
         int flags = slime.slimeType().dietFlags();
         if (Diet.hasFlag(flags, Diet.MEAT)   && stack.is(ModTags.Items.MEAT))   return true;
         if (Diet.hasFlag(flags, Diet.VEGGIE) && stack.is(ModTags.Items.VEGGIES)) return true;
-        if (Diet.hasFlag(flags, Diet.FRUIT)  && stack.is(ModTags.Items.FRUITS))  return true;
-        return false;
+        return Diet.hasFlag(flags, Diet.FRUIT) && stack.is(ModTags.Items.FRUITS);
     }
 
     public boolean canEatWorldItem(ItemStack stack) {

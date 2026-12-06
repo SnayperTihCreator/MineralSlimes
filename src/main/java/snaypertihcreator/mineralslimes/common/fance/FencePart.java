@@ -1,5 +1,6 @@
 package snaypertihcreator.mineralslimes.common.fance;
 
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -20,11 +21,20 @@ import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
 
+import java.util.function.Function;
+
 
 public abstract class FencePart {
     public static final float CENTER = -1.0f;
     public static final int STEPS = 24;
     public static final float STEP = 360.0F/STEPS;
+
+    private static final Function<Float, Vec3> FACING_CACHE = Util.memoize(angle -> {
+        float snapped = snap(angle, STEP);
+        double rad = Math.toRadians(snapped);
+        return new Vec3(Math.sin(rad), 0, -Math.cos(rad));
+    });
+
 
     protected final CorralBlockEntity host;
     protected float angle;
@@ -64,7 +74,6 @@ public abstract class FencePart {
     @SuppressWarnings("unused")
     public CompoundTag saveData(HolderLookup.Provider registries, CompoundTag tag) { return tag; }
 
-
     public CompoundTag save(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putString("type", getType().getId().toString());
@@ -76,7 +85,7 @@ public abstract class FencePart {
     public void loadData(HolderLookup.Provider registries, CompoundTag tag){}
 
     @Nullable
-    public static FencePart load(CorralBlockEntity host, HolderLookup.Provider registries, CompoundTag tag){
+    public static FencePart load(CorralBlockEntity host, HolderLookup.Provider registries, @NotNull CompoundTag tag){
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("type"));
         FencePartType<?> type = id == null ? null : ModRegistries.Registries.FENCE_PART_TYPES.get(id);
         if (type == null) {
@@ -89,20 +98,23 @@ public abstract class FencePart {
         return part;
     }
 
-    private static float readAngle(CompoundTag tag) {
+    public static Vec3 facing(float angle) {
+        return FACING_CACHE.apply(angle);
+    }
+
+    private static float readAngle(@NotNull CompoundTag tag) {
         if (tag.contains("angle")) return tag.getFloat("angle");
         return CENTER;
     }
 
-    public static VoxelShape shapeAt(float angle, float radius, float halfWidth, float height){
-        double dx = Math.sin(Math.toRadians(angle)) * radius;
-        double dz = -Math.cos(Math.toRadians(angle)) * radius;
-        double x = (0.5 + dx) * 16.0;
-        double z = (0.5 + dz) * 16.0;
+    public static @NotNull VoxelShape shapeAt(float angle, float radius, float halfWidth, float height) {
+        Vec3 dir = facing(angle);
+        double x = (0.5 + dir.x * radius) * 16.0;
+        double z = (0.5 + dir.z * radius) * 16.0;
         return Block.box(x - halfWidth * 16, 0, z - halfWidth * 16, x + halfWidth * 16, height * 16, z + halfWidth * 16);
     }
 
-    public static VoxelShape[] circleShapes(float radius, float halfWidth, float height){
+    public static VoxelShape @NotNull [] circleShapes(float radius, float halfWidth, float height){
         VoxelShape[] shapes = new VoxelShape[STEPS];
         for (int i = 0; i < STEPS; i++)
             shapes[i] = shapeAt(i*STEP, radius, halfWidth, height);
@@ -113,7 +125,7 @@ public abstract class FencePart {
         return ((Math.round(angle/STEP)%STEPS) + STEPS)%STEPS;
     }
 
-    public static float angleFrom(BlockPos center, Vec3 location){
+    public static float angleFrom(@NotNull BlockPos center, @NotNull Vec3 location){
         double dx = location.x - (center.getX() + 0.5);
         double dz = location.z - (center.getZ() + 0.5);
         float angle = (float) Math.toDegrees(Math.atan2(dx, -dz));
