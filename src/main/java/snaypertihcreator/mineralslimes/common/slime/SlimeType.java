@@ -9,14 +9,16 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Supplier;
 
 public record SlimeType(
         ResourceLocation id,
+
+        LocomotionType baseLocomotion,
+        Set<LocomotionType> abilities,
+        boolean fireImmune,
+
         int priority,
         Component displayName,
         int dietFlags,
@@ -60,6 +62,10 @@ public record SlimeType(
         return likeFoods.stream().anyMatch(s -> stack.is(s.get()));
     }
 
+    public boolean canUse(LocomotionType type) {
+        return this.baseLocomotion == type || this.abilities.contains(type);
+    }
+
     @SuppressWarnings({"unused", "UnusedReturnValue"})
     public static final class Builder {
         private final ResourceLocation id;
@@ -69,8 +75,13 @@ public record SlimeType(
         private final int priority;
 
         private int dietFlags;
+
         private List<Product> products = List.of();
         private List<Supplier<Item>> likeFoods = List.of();
+        private List<String> extraAnimations = List.of();
+
+        private boolean fireImmune = false;
+        private LocomotionType baseLocomotion = LocomotionType.BOUNCE;
         private int maxSaturation = 100;
         private int hungryThreshold = 40;
         private int saturationTickRate = 40;
@@ -84,8 +95,8 @@ public record SlimeType(
         private float width = 1.0F;
         private float height = 1.0F;
 
-        private List<String> extraAnimations = List.of();
         private final Map<String, String> moods = new HashMap<>();
+        private final Set<LocomotionType> abilities = EnumSet.noneOf(LocomotionType.class);
 
         private Builder(ResourceLocation id, int priority, Component displayName, String modelKey, int tint) {
             this.id = id;
@@ -100,7 +111,23 @@ public record SlimeType(
             return this;
         }
 
-        public Builder customMood(String... targets){
+        public Builder baseLocomotion(LocomotionType baseLocomotion) {
+            this.baseLocomotion = baseLocomotion;
+            return this;
+        }
+
+        public Builder addAbility(LocomotionType ability) {
+            this.abilities.add(ability);
+            return this;
+        }
+
+        public Builder fireImmune(boolean fireImmune) {
+            this.fireImmune = fireImmune;
+            return this;
+        }
+
+        @Contract("_ -> this")
+        public Builder customMood(String @NotNull ... targets){
             for (var target: targets)
                 moods.put(target, "%s_%s".formatted(target, id.getPath()));
             return this;
@@ -172,9 +199,10 @@ public record SlimeType(
             return this;
         }
 
-        public SlimeType build() {
+        @Contract(" -> new")
+        public @NotNull SlimeType build() {
             return new SlimeType(
-                    id, priority, displayName, dietFlags, tint,
+                    id, baseLocomotion, abilities, fireImmune, priority, displayName, dietFlags, tint,
                     likeFoods, products, modelKey,
                     maxSaturation, hungryThreshold, saturationTickRate,
                     eatSpeed, searchRadius, eatDurationTicks, eatGrabTick,

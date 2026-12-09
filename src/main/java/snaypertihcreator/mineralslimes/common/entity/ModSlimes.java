@@ -16,6 +16,7 @@ import snaypertihcreator.mineralslimes.common.entity.slimes.*;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
+import snaypertihcreator.mineralslimes.common.slime.LocomotionType;
 import snaypertihcreator.mineralslimes.common.slime.SlimeType;
 
 import java.util.*;
@@ -104,6 +105,7 @@ public class ModSlimes {
             .likeFood(() -> Items.BEETROOT)
             .products(new SlimeType.Product(ModItems.ROCKY_PLORT, 1))
             .triggerable("roll")
+            .addAbility(LocomotionType.ROLL)
     );
 
     public static final Entry<TubbySlimeEntity> TUBBY = register("tubby", 4, 0xFFFFFFFF, TubbySlimeEntity::new, b -> b

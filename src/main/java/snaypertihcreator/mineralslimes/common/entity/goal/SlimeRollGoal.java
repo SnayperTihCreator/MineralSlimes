@@ -4,32 +4,30 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
+import snaypertihcreator.mineralslimes.common.slime.LocomotionType;
 
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
 public class SlimeRollGoal extends Goal {
-
-    private static final int CHECK_INTERVAL = 100;
-    private static final double HIT_INFLATE = 0.6;
+    private static final int CHECK_INTERVAL = 60;
+    private static final double HIT_INFLATE = 0.5D;
 
     private final AbstractSlimeEntity slime;
-    private final double rollSpeed;
-    private final double damage;
+    private final int maxRollDuration;
     private final Set<LivingEntity> alreadyHit = new HashSet<>();
-    private final int roll_duration;
 
-    private Vec3 direction;
+    private Vec3 rollDirection = Vec3.ZERO;
     private int rollTicks;
     private int cooldown;
+    private int bounceCount;
 
     public SlimeRollGoal(AbstractSlimeEntity slime, int duration) {
         this.slime = slime;
-        this.roll_duration = duration;
-        this.rollSpeed = slime.slimeType().speed() * 3.0;
-        this.damage = slime.slimeType().attackDamage();
+        this.maxRollDuration = duration;
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -37,74 +35,102 @@ public class SlimeRollGoal extends Goal {
     public boolean canUse() {
         if (slime.feeding().isEating()) return false;
         if (!slime.onGround()) return false;
-        if (cooldown > 0) { cooldown--; return false; }
+        if (!slime.slimeType().canUse(LocomotionType.ROLL)) return false;
+
+        if (cooldown > 0) {
+            cooldown--;
+            return false;
+        }
         cooldown = CHECK_INTERVAL;
+        boolean agitated = slime.vitals().isAgitated();
+        float rollChance = agitated ? 0.70F : 0.15F;
 
-        float hunger = 1f - (float) slime.vitals().getSaturation() / slime.vitals().getMaxSaturation();
-        float chance = 0.10f + hunger * 0.60f;
-        if (slime.getRandom().nextFloat() > chance) return false;
+        if (slime.getRandom().nextFloat() > rollChance) return false;
 
-        if (hunger > 0.5f) {
-            Player target = slime.level().getNearestPlayer(slime, 12.0);
-            this.direction = target != null
-                    ? target.position().subtract(slime.position()).normalize()
-                    : randomDir();
-        } else this.direction = randomDir();
-        return true;
+        if (agitated) {
+            Player target = slime.level().getNearestPlayer(slime, 12.0D);
+            if (target != null) {
+                Vec3 toPlayer = target.position().subtract(slime.position());
+                this.rollDirection = new Vec3(toPlayer.x, 0, toPlayer.z).normalize();
+            } else {
+                this.rollDirection = randomDir();
+            }
+        } else {
+            this.rollDirection = randomDir();
+        }
+
+        return this.rollDirection.lengthSqr() > 0.001D;
     }
 
     @Override
     public boolean canContinueToUse() {
         if (slime.feeding().isEating()) return false;
-        return rollTicks < roll_duration;
+        return this.rollTicks < this.maxRollDuration && this.bounceCount < 3;
     }
 
     @Override
     public void start() {
         this.rollTicks = 0;
+        this.bounceCount = 0;
         this.alreadyHit.clear();
-        slime.getNavigation().stop();
-        slime.setBouncing(true);
-        slime.animations().play("roll");
+        this.slime.getNavigation().stop();
+
+        this.slime.setLocomotion(LocomotionType.ROLL);
+//        this.slime.playSound(this.slime.getSquishSound(), 1.2F, 0.6F);
     }
 
     @Override
     public void stop() {
-        slime.setBouncing(false);
+        // 2. ВОЗВРАЩАЕМСЯ В БАЗОВУЮ ЛОКОМОЦИЮ
+        this.slime.resetLocomotion();
         this.alreadyHit.clear();
-        this.cooldown = 200 + slime.getRandom().nextInt(200);
+        this.rollDirection = Vec3.ZERO;
+        this.cooldown = 100 + slime.getRandom().nextInt(100);
     }
 
-    private Vec3 randomDir() {
-        double angle = slime.getRandom().nextDouble() * Math.PI * 2;
-        return new Vec3(Math.cos(angle), 0, Math.sin(angle)).normalize();
-    }
-
-    private float hungerFactor() {
-        return 1f - (float) slime.vitals().getSaturation() / slime.vitals().getMaxSaturation();
+    private @NotNull Vec3 randomDir() {
+        float angle = slime.getRandom().nextFloat() * 360.0F;
+        double rad = Math.toRadians(angle);
+        return new Vec3(-Math.sin(rad), 0, Math.cos(rad)).normalize();
     }
 
     @Override
     public void tick() {
-        rollTicks++;
+        this.rollTicks++;
+        double speed = this.slime.slimeType().speed() * 2.8D * this.slime.vitals().getSpeedMultiplier();
+        Vec3 vel = this.rollDirection.scale(speed);
+        this.slime.setDeltaMovement(vel.x, this.slime.getDeltaMovement().y, vel.z);
+        this.slime.hasImpulse = true;
+        this.slime.getLookControl().setLookAt(this.slime.position().add(this.rollDirection));
 
-        Vec3 vel = direction.scale(rollSpeed);
-        slime.setDeltaMovement(vel.x, slime.getDeltaMovement().y, vel.z);
-        slime.hasImpulse = true;
-        slime.getLookControl().setLookAt(slime.position().add(direction));
+        if (this.slime.horizontalCollision && this.rollTicks > 5) {
+            this.bounceCount++;
+            this.rollDirection = this.rollDirection.scale(-0.85D).add(
+                    (slime.getRandom().nextDouble() - 0.5) * 0.2,
+                    0,
+                    (slime.getRandom().nextDouble() - 0.5) * 0.2
+            ).normalize();
 
-        for (LivingEntity victim : slime.level().getEntitiesOfClass(LivingEntity.class,
-                slime.getBoundingBox().inflate(HIT_INFLATE),
-                e -> e != slime && !(e instanceof AbstractSlimeEntity))) {
-            if (victim.hurtTime > 0 || !alreadyHit.add(victim)) continue;
-            float scaled = (float) (damage * (1.0 + hungerFactor() * 0.5));
-            victim.hurt(slime.damageSources().mobAttack(slime), scaled);
-            Vec3 push = direction.scale(0.6).add(0, 0.3, 0);
-            victim.setDeltaMovement(victim.getDeltaMovement().add(push));
-            victim.hurtMarked = true;
+//            this.slime.playSound(this.slime.getSquishSound(), 1.0F, 1.4F);
+            this.slime.animations().play("squash");
         }
 
-        if (slime.horizontalCollision) this.rollTicks = roll_duration;
-    }
+        double damage = this.slime.slimeType().attackDamage();
+        for (LivingEntity victim : this.slime.level().getEntitiesOfClass(
+                LivingEntity.class,
+                this.slime.getBoundingBox().inflate(HIT_INFLATE),
+                e -> e != this.slime && !(e instanceof AbstractSlimeEntity)
+        )) {
+            if (victim.hurtTime > 0 || !this.alreadyHit.add(victim)) continue;
 
+            float damageScale = (float) (damage * (1.0D + (this.slime.vitals().getAgitation() * 0.5D)));
+            victim.hurt(this.slime.damageSources().mobAttack(this.slime), damageScale);
+
+            Vec3 knock = this.rollDirection.scale(0.8D).add(0, 0.35D, 0);
+            victim.setDeltaMovement(victim.getDeltaMovement().add(knock));
+            victim.hurtMarked = true;
+
+//            this.slime.playSound(this.slime.getSquishSound(), 1.0F, 0.9F);
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package snaypertihcreator.mineralslimes.common.entity.slime;
 
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.slime.FaceExpression;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -20,39 +21,42 @@ public class SlimeAnimations {
         this.slime = slime;
     }
 
-    @SuppressWarnings("SameParameterValue")
     public RawAnimation loop(String name) {
         return cache.computeIfAbsent(name, n -> RawAnimation.begin().thenLoop(n));
     }
-    @SuppressWarnings("SameParameterValue")
+
     public RawAnimation once(String name) {
         return cache.computeIfAbsent(name, n -> RawAnimation.begin().thenPlay(n));
     }
 
     public void register(AnimatableManager.ControllerRegistrar controllers) {
-        var ctrl = new AnimationController<>(slime, CONTROLLER, 1,
-                state -> state.setAndContinue(loop("idle")))
+        var ctrl = new AnimationController<>(slime, CONTROLLER, 4, state -> state.setAndContinue(loop("idle")))
                 .triggerableAnim("eat", once("eat"))
                 .triggerableAnim("squash", once("squash"))
                 .setCustomInstructionKeyframeHandler(event ->
                         handle(event.getKeyframeData().getInstructions()));
 
-        for (String anim : slime.slimeType().extraAnimations())
+        for (String anim : slime.slimeType().extraAnimations()) {
             ctrl.triggerableAnim(anim, once(anim));
+        }
 
         controllers.add(ctrl);
     }
 
-    public void play(String name) { slime.triggerAnim(CONTROLLER, name); }
+    public void play(String name) {
+        slime.triggerAnim(CONTROLLER, name);
+    }
 
-    private void handle(String instruction) {
+    private void handle(@NotNull String instruction) {
         this.keyframeFace = switch (instruction) {
             case "face open"   -> FaceExpression.OPEN;
             case "face chew"   -> FaceExpression.CHEW;
-            case "face normal" -> null;
+            case "face normal" -> FaceExpression.NORMAL;
             default -> this.keyframeFace;
         };
     }
 
-    public FaceExpression keyframeFace() { return this.keyframeFace; }
+    public FaceExpression keyframeFace() {
+        return this.keyframeFace;
+    }
 }

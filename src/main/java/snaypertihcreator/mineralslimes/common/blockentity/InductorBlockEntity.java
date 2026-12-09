@@ -10,6 +10,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -17,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
@@ -27,17 +27,19 @@ import snaypertihcreator.mineralslimes.common.fance.parts.EmitterPart;
 import snaypertihcreator.mineralslimes.common.math.OBB;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class InductorBlockEntity extends CorralBlockEntity {
     public static final int MAX_FIELD_RANGE = 8;
     public static final int MAX_COLUMN_SCAN = 16;
     public static final float FACE_TOLERANCE = FencePart.STEP; // Допуск угла
     public static final double WALL_HEIGHT = 0.95;
+    private static final Map<ResourceKey<Level>, Set<BlockPos>> LOADED_INDUCTORS = new ConcurrentHashMap<>();
 
     public record EmitterRef(BlockPos pos, float angle) {}
 
     private final Set<BlockPos> neighbors = new HashSet<>();
-    private final Map<BlockPos, OBB> activeWalls = new HashMap<>();
+    private final Map<BlockPos, OBB> activeWalls = new HashMap<>();;
 
     private boolean fieldDirty = false;
     private boolean scannedOnce = false;
@@ -258,6 +260,11 @@ public class InductorBlockEntity extends CorralBlockEntity {
         setChanged();
     }
 
+    public static @NotNull Set<BlockPos> getLoadedInductors(@NotNull Level level) {
+        Set<BlockPos> set = LOADED_INDUCTORS.get(level.dimension());
+        return set != null ? set : Collections.emptySet();
+    }
+
     public static @NotNull Vec3 anchor(@NotNull BlockPos pos, float angleDeg) {
         Vec3 dir = FencePart.facing(angleDeg);
         return new Vec3(
@@ -408,6 +415,23 @@ public class InductorBlockEntity extends CorralBlockEntity {
         super.onDataPacket(net, pkt, provider);
         if (this.level != null && this.level.isClientSide) {
             rebuildWallCache(this.level);
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this.level != null && !this.level.isClientSide)
+            LOADED_INDUCTORS.computeIfAbsent(this.level.dimension(),
+                    k -> ConcurrentHashMap.newKeySet()).add(this.worldPosition.immutable());
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (this.level != null && !this.level.isClientSide) {
+            Set<BlockPos> set = LOADED_INDUCTORS.get(this.level.dimension());
+            if (set != null) set.remove(this.worldPosition);
         }
     }
 }

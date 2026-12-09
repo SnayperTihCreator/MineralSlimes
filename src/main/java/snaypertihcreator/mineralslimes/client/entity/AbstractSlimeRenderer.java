@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -48,8 +49,8 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
         }
     }
 
-    private static final String MAIN = "main";
     private static final Map<ResourceLocation, IntIntPair> TEXTURE_DIMENSIONS = new HashMap<>();
+    private final Map<String, UvRemap> uvRemapCache = new HashMap<>();
 
     private int pass = 0;
     protected GeoBone currentBone = null;
@@ -60,7 +61,7 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
     @Nullable
     private UvRemap uvRemap = null;
 
-    public AbstractSlimeRenderer(EntityRendererProvider.Context ctx, SlimeType type) {
+    public AbstractSlimeRenderer(EntityRendererProvider.Context ctx, @NotNull SlimeType type) {
         super(ctx, new SlimeModel<>(type.modelKey()));
     }
 
@@ -85,9 +86,9 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
 
     protected UvRect fullTexture(ResourceLocation texture) {
         IntIntPair dim = textureDimensions(texture);
-        if (dim == null){
+        if (dim == null) {
             MineralSlimes.LOGGER.error("Texture Dimensions not found for {}!", texture);
-            return new UvRect(0, 0, 13, 12);
+            return new UvRect(0, 0, 16, 16);
         }
         return new UvRect(0, 0, dim.firstInt(), dim.secondInt());
     }
@@ -98,17 +99,16 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
 
     @SuppressWarnings("UnstableApiUsage")
     @Override
-    public void actuallyRender(PoseStack poseStack, T animatable, BakedGeoModel model,
+    public void actuallyRender(@NotNull PoseStack poseStack, @NotNull T animatable, BakedGeoModel model,
                                @Nullable RenderType renderType, MultiBufferSource bufferSource,
                                @Nullable VertexConsumer buffer, boolean isReRender, float partialTick,
                                int packedLight, int packedOverlay, int colour) {
 
         poseStack.pushPose();
 
-        LivingEntity livingEntity = animatable instanceof LivingEntity entity ? entity : null;
         boolean shouldSit = animatable.isPassenger() && animatable.getVehicle() != null;
-        float lerpBodyRot = livingEntity == null ? 0 : Mth.rotLerp(partialTick, livingEntity.yBodyRotO, livingEntity.yBodyRot);
-        float lerpHeadRot = livingEntity == null ? 0 : Mth.rotLerp(partialTick, livingEntity.yHeadRotO, livingEntity.yHeadRot);
+        float lerpBodyRot = Mth.rotLerp(partialTick, animatable.yBodyRotO, animatable.yBodyRot);
+        float lerpHeadRot = Mth.rotLerp(partialTick, animatable.yHeadRotO, animatable.yHeadRot);
         float netHeadYaw = lerpHeadRot - lerpBodyRot;
 
         if (shouldSit && animatable.getVehicle() instanceof LivingEntity vehicle) {
@@ -123,15 +123,15 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
             netHeadYaw = lerpHeadRot - lerpBodyRot;
         }
 
-        if (animatable.getPose() == Pose.SLEEPING && livingEntity != null) {
-            Direction bedDirection = livingEntity.getBedOrientation();
+        if (animatable.getPose() == Pose.SLEEPING) {
+            Direction bedDirection = animatable.getBedOrientation();
             if (bedDirection != null) {
-                float eyePosOffset = livingEntity.getEyeHeight(Pose.STANDING) - 0.1F;
+                float eyePosOffset = animatable.getEyeHeight(Pose.STANDING) - 0.1F;
                 poseStack.translate(-bedDirection.getStepX() * eyePosOffset, 0, -bedDirection.getStepZ() * eyePosOffset);
             }
         }
 
-        float nativeScale = livingEntity != null ? livingEntity.getScale() : 1;
+        float nativeScale = animatable.getScale();
         float ageInTicks = animatable.tickCount + partialTick;
         float limbSwingAmount = 0;
         float limbSwing = 0;
@@ -139,10 +139,10 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
         poseStack.scale(nativeScale, nativeScale, nativeScale);
         applyRotations(animatable, poseStack, ageInTicks, lerpBodyRot, partialTick, nativeScale);
 
-        if (!shouldSit && animatable.isAlive() && livingEntity != null) {
-            limbSwingAmount = livingEntity.walkAnimation.speed(partialTick);
-            limbSwing = livingEntity.walkAnimation.position(partialTick);
-            if (livingEntity.isBaby()) limbSwing *= 3f;
+        if (!shouldSit && animatable.isAlive()) {
+            limbSwingAmount = ((LivingEntity) animatable).walkAnimation.speed(partialTick);
+            limbSwing = ((LivingEntity) animatable).walkAnimation.position(partialTick);
+            if (animatable.isBaby()) limbSwing *= 3f;
             if (limbSwingAmount > 1f) limbSwingAmount = 1f;
         }
 
@@ -157,7 +157,7 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
 
             animationState.setData(DataTickets.TICK, animatable.getTick(animatable));
             animationState.setData(DataTickets.ENTITY, animatable);
-            animationState.setData(DataTickets.ENTITY_MODEL_DATA, new EntityModelData(shouldSit, livingEntity != null && livingEntity.isBaby(), -netHeadYaw, -headPitch));
+            animationState.setData(DataTickets.ENTITY_MODEL_DATA, new EntityModelData(shouldSit, animatable.isBaby(), -netHeadYaw, -headPitch));
             currentModel.addAdditionalStateData(animatable, instanceId, animationState::setData);
             currentModel.handleAnimations(animatable, instanceId, animationState, partialTick);
         }
@@ -167,27 +167,20 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
         this.modelRenderTranslations = new Matrix4f(poseStack.last().pose());
         this.baseTexture = getTextureLocation(animatable);
 
-        GeoBone mainBone = getGeoModel().getBone(MAIN).orElse(null);
-        if (mainBone == null && !model.topLevelBones().isEmpty())
-            mainBone = model.topLevelBones().getFirst();
-
-        if (mainBone != null) {
-            this.pass = 0;
-            renderRecursively(poseStack, animatable, mainBone, renderType, bufferSource, buffer,
-                    isReRender, partialTick, packedLight, packedOverlay, colour);
-
-            this.pass = 1;
-            renderRecursively(poseStack, animatable, mainBone, renderType, bufferSource, buffer,
-                    isReRender, partialTick, packedLight, packedOverlay, colour);
-
-            this.pass = 0;
+        for (int p = 0; p < 2; p++) {
+            this.pass = p;
+            for (GeoBone rootBone : model.topLevelBones()) {
+                renderRecursively(poseStack, animatable, rootBone, renderType, bufferSource, buffer,
+                        isReRender, partialTick, packedLight, packedOverlay, colour);
+            }
         }
+        this.pass = 0;
 
         poseStack.popPose();
     }
 
     @Override
-    public void renderRecursively(PoseStack poseStack, T animatable, GeoBone bone, RenderType renderType,
+    public void renderRecursively(PoseStack poseStack, T animatable, @NotNull GeoBone bone, RenderType renderType,
                                   MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
                                   float partialTick, int packedLight, int packedOverlay, int colour) {
 
@@ -197,7 +190,7 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
         RenderType override = getRenderTypeForBone(bone, animatable, boneTexture);
 
         boolean isTranslucent = isTranslucentRenderType(override);
-        boolean drawThisPass  = isTranslucent ? this.pass == 1 : this.pass == 0;
+        boolean drawThisPass = isTranslucent ? this.pass == 1 : this.pass == 0;
 
         RenderType effectiveRt = override != null ? override : RenderType.entitySolid(this.baseTexture);
 
@@ -219,7 +212,9 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
             this.uvRemap = null;
             if (boneTexture != null && !boneTexture.equals(this.baseTexture)) {
                 UvRect zone = getUvRectForBone(bone, animatable, boneTexture);
-                if (zone != null)  this.uvRemap = buildUvRemap(bone, zone, boneTexture);
+                if (zone != null) {
+                    this.uvRemap = getOrCreateUvRemap(bone, zone, boneTexture);
+                }
             }
 
             super.renderCubesOfBone(poseStack, bone, buf, packedLight, packedOverlay, this.currentColour);
@@ -229,18 +224,26 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
             this.uvRemap = null;
         }
 
-        for (GeoBone child : bone.getChildBones())
+        for (GeoBone child : bone.getChildBones()) {
             renderRecursively(poseStack, animatable, child, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+        }
 
         poseStack.popPose();
     }
 
+
     @Nullable
-    private UvRemap buildUvRemap(GeoBone bone, UvRect zone, ResourceLocation texture) {
+    private UvRemap getOrCreateUvRemap(@NotNull GeoBone bone, @NotNull UvRect zone, @NotNull ResourceLocation texture) {
+        String cacheKey = bone.getName() + "@" + texture + "@" + zone.u() + "," + zone.v() + "," + zone.width() + "," + zone.height();
+        return this.uvRemapCache.computeIfAbsent(cacheKey, k -> buildUvRemap(bone, zone, texture));
+    }
+
+    @Nullable
+    private UvRemap buildUvRemap(@NotNull GeoBone bone, UvRect zone, ResourceLocation texture) {
         float minU = Float.MAX_VALUE, minV = Float.MAX_VALUE;
         float maxU = -Float.MAX_VALUE, maxV = -Float.MAX_VALUE;
 
-        for (GeoCube cube : bone.getCubes())
+        for (GeoCube cube : bone.getCubes()) {
             for (GeoQuad quad : cube.quads()) {
                 if (quad == null) continue;
                 for (GeoVertex vertex : quad.vertices()) {
@@ -250,6 +253,7 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
                     maxV = Math.max(maxV, vertex.texV());
                 }
             }
+        }
 
         float srcSpanU = maxU - minU;
         float srcSpanV = maxV - minV;
@@ -259,7 +263,7 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
         float texW = dim.firstInt();
         float texH = dim.secondInt();
         return new UvRemap(minU, minV, srcSpanU, srcSpanV,
-                zone.u / texW, zone.v / texH, zone.width / texW, zone.height / texH);
+                zone.u() / texW, zone.v() / texH, zone.width() / texW, zone.height() / texH);
     }
 
     @Override
@@ -273,8 +277,8 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
             Vector4f vector4f = poseState.transform(new Vector4f(
                     vertex.position().x(), vertex.position().y(), vertex.position().z(), 1.0f));
 
-            float u = this.uvRemap != null? uvRemap.mapU(vertex.texU()): vertex.texU();
-            float v = this.uvRemap != null? uvRemap.mapV(vertex.texV()): vertex.texV();
+            float u = this.uvRemap != null ? uvRemap.mapU(vertex.texU()) : vertex.texU();
+            float v = this.uvRemap != null ? uvRemap.mapV(vertex.texV()) : vertex.texV();
 
             buffer.addVertex(vector4f.x(), vector4f.y(), vector4f.z(), colour, u, v, packedOverlay, packedLight, normal.x(), normal.y(), normal.z());
         }
