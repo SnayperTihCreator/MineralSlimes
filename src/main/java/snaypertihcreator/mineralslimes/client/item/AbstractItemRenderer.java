@@ -30,8 +30,9 @@ import java.util.Map;
 import static snaypertihcreator.mineralslimes.client.RenderUtil.isTranslucentRenderType;
 
 public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> extends GeoItemRenderer<T> {
-    private static final String MAIN = "main";
     private static final Map<ResourceLocation, IntIntPair> TEXTURE_DIMENSIONS = new HashMap<>();
+
+    private final Vector4f tempVertexPos = new Vector4f();
 
     private int pass = 0;
     protected GeoBone currentBone = null;
@@ -39,7 +40,7 @@ public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> exten
     private float uvWidthRatio = 1.0f;
     private float uvHeightRatio = 1.0f;
 
-    public AbstractItemRenderer(GeoModel<T> model){
+    public AbstractItemRenderer(GeoModel<T> model) {
         super(model);
     }
 
@@ -64,6 +65,14 @@ public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> exten
         return TEXTURE_DIMENSIONS.computeIfAbsent(texture, RenderUtil::getTextureDimensions);
     }
 
+    @Override
+    public long getInstanceId(T animatable) {
+        if (this.currentItemStack == null) return 0L;
+        long id = software.bernie.geckolib.animatable.GeoItem.getId(this.currentItemStack);
+        if (id <= 0) return System.identityHashCode(this.currentItemStack);
+        return id;
+    }
+
     @SuppressWarnings("UnstableApiUsage")
     @Override
     public void actuallyRender(PoseStack poseStack, T animatable, BakedGeoModel model, @Nullable RenderType renderType, MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
@@ -84,33 +93,25 @@ public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> exten
         this.modelRenderTranslations = new Matrix4f(poseStack.last().pose());
         this.baseTexture = getTextureLocation(animatable);
 
-        GeoBone mainBone = getGeoModel().getBone(MAIN).orElse(null);
-        if (mainBone == null && !model.topLevelBones().isEmpty())
-            mainBone = model.topLevelBones().getFirst();
-
-        if (mainBone != null) {
-            this.pass = 0;
-            renderRecursively(poseStack, animatable, mainBone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
-
-            this.pass = 1;
-            renderRecursively(poseStack, animatable, mainBone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
-
-            this.pass = 0;
+        for (int p = 0; p <= 1; p++) {
+            this.pass = p;
+            for (GeoBone root : model.topLevelBones()) {
+                renderRecursively(poseStack, animatable, root, renderType,
+                        bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+            }
         }
+        this.pass = 0;
     }
 
     @Override
     public void renderRecursively(PoseStack poseStack, T animatable, @NotNull GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-
         if (bone.isHidden()) return;
 
         ResourceLocation boneTexture = getTextureForBone(bone, animatable);
         RenderType override = getRenderTypeForBone(bone, animatable, boneTexture);
 
         RenderType modelRt = getGeoModel().getRenderType(animatable, this.baseTexture);
-        if (modelRt == null) {
-            modelRt = RenderType.entitySolid(this.baseTexture);
-        }
+        if (modelRt == null) modelRt = RenderType.entityCutoutNoCull(this.baseTexture);
         RenderType rt = override != null ? override : modelRt;
         boolean isTranslucent = isTranslucentRenderType(rt);
         boolean drawThisPass = isTranslucent ? this.pass == 1 : this.pass == 0;
@@ -147,13 +148,11 @@ public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> exten
             this.currentBone = bone;
             int boneColour = ColorUtil.of(colour).multiply(ColorUtil.of(getColourForBone(bone, animatable))).toInt();
             super.renderCubesOfBone(poseStack, bone, buf, packedLight, packedOverlay, boneColour);
-
             this.currentBone = null;
         }
 
-        for (GeoBone child : bone.getChildBones()) {
+        for (GeoBone child : bone.getChildBones())
             renderRecursively(poseStack, animatable, child, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
-        }
 
         poseStack.popPose();
     }
@@ -166,12 +165,15 @@ public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> exten
         }
 
         for (GeoVertex vertex : quad.vertices()) {
-            Vector4f vector4f = poseState.transform(new Vector4f(vertex.position().x(), vertex.position().y(), vertex.position().z(), 1.0f));
+            this.tempVertexPos.set(vertex.position().x(), vertex.position().y(), vertex.position().z(), 1.0F);
+            poseState.transform(this.tempVertexPos);
 
             float u = vertex.texU() * this.uvWidthRatio;
             float v = vertex.texV() * this.uvHeightRatio;
 
-            buffer.addVertex(vector4f.x(), vector4f.y(), vector4f.z(), colour, u, v, packedOverlay, packedLight, normal.x(), normal.y(), normal.z());
+            buffer.addVertex(this.tempVertexPos.x(), this.tempVertexPos.y(), this.tempVertexPos.z(),
+                    colour, u, v, packedOverlay, packedLight, normal.x(), normal.y(), normal.z()
+            );
         }
     }
 }

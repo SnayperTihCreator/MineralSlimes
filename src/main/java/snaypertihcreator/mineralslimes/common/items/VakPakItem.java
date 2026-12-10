@@ -2,6 +2,8 @@ package snaypertihcreator.mineralslimes.common.items;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -10,6 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,6 +27,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
@@ -48,8 +52,7 @@ import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
@@ -59,7 +62,6 @@ public final class VakPakItem extends Item implements GeoItem {
         NORMAL, SHOT, USED, SLOT_CHANGE;
 
         public static final Codec<VakPakState> VAKPAK_STATE_CODEC = Codec.STRING.xmap(VakPakState::valueOf, Enum::name);
-
         public static final StreamCodec<ByteBuf, VakPakState> VAKPAK_STATE_STREAM_CODEC =
                 ByteBufCodecs.idMapper(ByIdMap.continuous(VakPakState::ordinal, VakPakState.values(), ByIdMap.OutOfBoundsStrategy.ZERO), VakPakState::ordinal);
 
@@ -88,8 +90,6 @@ public final class VakPakItem extends Item implements GeoItem {
     private static final double MOB_BLEND  = 0.4;
     private static final double ABSORB_DISTANCE = 0.75;
 
-    private static final Map<ItemStack, Long> LAST_SLOT_TICK = new WeakHashMap<>();
-
     public static final StackData<VakPakState> STATE =
             new StackData<>(ModDataComponents.VAKPAK_STATE, () -> VakPakState.NORMAL);
     public static final StackData<Long> STATE_TICK =
@@ -99,9 +99,9 @@ public final class VakPakItem extends Item implements GeoItem {
     public static final MutableStackData<VakPakInventory> INVENTORY =
             new MutableStackData<>(ModDataComponents.VAKPAK_INVENTORY, VakPakInventory::new, VakPakInventory::new);
 
-    public static final RawAnimation ANIM_SHOT = RawAnimation.begin().thenLoop("shot");
+    public static final RawAnimation ANIM_SHOT = RawAnimation.begin().thenPlay("shot");
     public static final RawAnimation ANIM_USED = RawAnimation.begin().thenLoop("used");
-    public static final RawAnimation ANIM_SLOT_CHANGE = RawAnimation.begin().thenLoop("slotchange");
+    public static final RawAnimation ANIM_SLOT_CHANGE = RawAnimation.begin().thenPlay("slotchange");
     public static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -121,7 +121,7 @@ public final class VakPakItem extends Item implements GeoItem {
 
     public static void removeBypassTag(@NotNull Entity entity) {
         entity.removeTag(TAG_SHOT_PROJECTILE);
-        net.minecraft.nbt.CompoundTag data = entity.getPersistentData();
+        CompoundTag data = entity.getPersistentData();
         data.remove(NBT_PASS_BARRIER_UNTIL);
         data.remove(NBT_PASSED_WALL_ID);
         data.remove(NBT_LAST_WALL_TICK);
@@ -130,7 +130,7 @@ public final class VakPakItem extends Item implements GeoItem {
     public static boolean canPassWall(@NotNull Entity entity, long wallId, long currentTick) {
         if (!entity.getTags().contains(TAG_SHOT_PROJECTILE)) return false;
 
-        net.minecraft.nbt.CompoundTag data = entity.getPersistentData();
+        CompoundTag data = entity.getPersistentData();
         long expiryTick = data.getLong(NBT_PASS_BARRIER_UNTIL);
         if (currentTick > expiryTick) {
             removeBypassTag(entity);
@@ -332,31 +332,11 @@ public final class VakPakItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, state -> {
+        controllers.add(new AnimationController<>(this, "main", 2, state -> {
             ItemStack stack = state.getData(DataTickets.ITEMSTACK);
             if (stack == null) return PlayState.STOP;
 
-            Entity entity = state.getData(DataTickets.ENTITY);
-            Level level = entity != null ? entity.level() : null;
-
             VakPakState vps = STATE.getOrDefault(stack);
-            long tick = STATE_TICK.getOrDefault(stack);
-
-            if (level != null && vps != VakPakState.NORMAL && vps != VakPakState.USED) {
-                if (tick >= 0 && level.getGameTime() - tick >= vps.durationTicks()) {
-                    vps = VakPakState.NORMAL;
-                    STATE.set(stack, VakPakState.NORMAL);
-                }
-            }
-
-            if (vps == VakPakState.SLOT_CHANGE) {
-                Long lastTick = LAST_SLOT_TICK.get(stack);
-                if (lastTick == null || tick != lastTick) {
-                    LAST_SLOT_TICK.put(stack, tick);
-                    state.getController().forceAnimationReset();
-                }
-            } else LAST_SLOT_TICK.remove(stack);
-
             return switch (vps) {
                 case SHOT -> state.setAndContinue(ANIM_SHOT);
                 case USED -> state.setAndContinue(ANIM_USED);

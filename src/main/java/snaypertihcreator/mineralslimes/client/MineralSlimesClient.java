@@ -4,11 +4,15 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -92,6 +96,11 @@ public class MineralSlimesClient {
             public @NotNull BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (this.renderer == null) this.renderer = new VakPakRenderer();
                 return this.renderer;
+            }
+
+            @Override
+            public @NotNull HumanoidModel.ArmPose getArmPose(@NotNull LivingEntity e, @NotNull InteractionHand hand, @NotNull ItemStack valpak) {
+                return HumanoidModel.ArmPose.CROSSBOW_HOLD;
             }
         }, ModItems.VAK_PAK.get());
     }
