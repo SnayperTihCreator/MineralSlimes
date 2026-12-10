@@ -159,13 +159,14 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
             this.inCorral = CorralHelper.isInsideCorral(this.level(), this.position());
         }
 
-        if (this.horizontalCollision && !this.feeding().isEating() && this.wallBounceCooldown == 0) {
+        if (this.horizontalCollision && !this.feeding().isEating() &&
+                this.getLocomotion() != LocomotionType.ROLL && this.wallBounceCooldown == 0) {
             Vec3 vel = this.getDeltaMovement();
             if (vel.horizontalDistanceSqr() > 0.01) {
                 this.setDeltaMovement(-vel.x * 0.6, 0.25, -vel.z * 0.6);
                 this.hasImpulse = true;
                 this.wallBounceCooldown = 10;
-                this.animations.play("squash");
+                this.animations().play("squash");
             }
         }
 

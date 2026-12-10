@@ -30,6 +30,7 @@ public record OBB(Vec3 start, Vec3 end, Vec3 dir, Vec3 normal, double y0, double
         return new OBB(start, end, dir, normal, y0, y1, len, box);
     }
 
+    @SuppressWarnings("UnusedReturnValue")
     public boolean collide(@NotNull LivingEntity e) {
         AABB bb = e.getBoundingBox();
         if (bb.maxY <= y0 || bb.minY >= y1) return false;

@@ -1,5 +1,6 @@
 package snaypertihcreator.mineralslimes.common.entity.goal;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
@@ -42,9 +43,9 @@ public class SlimeRollGoal extends Goal {
             return false;
         }
         cooldown = CHECK_INTERVAL;
+
         boolean agitated = slime.vitals().isAgitated();
         float rollChance = agitated ? 0.70F : 0.15F;
-
         if (slime.getRandom().nextFloat() > rollChance) return false;
 
         if (agitated) {
@@ -52,12 +53,8 @@ public class SlimeRollGoal extends Goal {
             if (target != null) {
                 Vec3 toPlayer = target.position().subtract(slime.position());
                 this.rollDirection = new Vec3(toPlayer.x, 0, toPlayer.z).normalize();
-            } else {
-                this.rollDirection = randomDir();
-            }
-        } else {
-            this.rollDirection = randomDir();
-        }
+            } else this.rollDirection = pickForwardDir();
+        } else this.rollDirection = pickForwardDir();
 
         return this.rollDirection.lengthSqr() > 0.001D;
     }
@@ -74,24 +71,30 @@ public class SlimeRollGoal extends Goal {
         this.bounceCount = 0;
         this.alreadyHit.clear();
         this.slime.getNavigation().stop();
-
         this.slime.setLocomotion(LocomotionType.ROLL);
-//        this.slime.playSound(this.slime.getSquishSound(), 1.2F, 0.6F);
+        this.updateFacing();
     }
 
     @Override
     public void stop() {
-        // 2. ВОЗВРАЩАЕМСЯ В БАЗОВУЮ ЛОКОМОЦИЮ
         this.slime.resetLocomotion();
         this.alreadyHit.clear();
         this.rollDirection = Vec3.ZERO;
-        this.cooldown = 100 + slime.getRandom().nextInt(100);
+        this.cooldown = 80 + slime.getRandom().nextInt(60);
     }
 
-    private @NotNull Vec3 randomDir() {
-        float angle = slime.getRandom().nextFloat() * 360.0F;
+    private @NotNull Vec3 pickForwardDir() {
+        float angle = slime.getYRot() + (slime.getRandom().nextFloat() - 0.5F) * 60.0F;
         double rad = Math.toRadians(angle);
         return new Vec3(-Math.sin(rad), 0, Math.cos(rad)).normalize();
+    }
+
+    private void updateFacing() {
+        if (this.rollDirection.lengthSqr() < 1.0E-4D) return;
+        float targetYaw = (float)(Mth.atan2(this.rollDirection.z, this.rollDirection.x) * (180.0D / Math.PI)) - 90.0F;
+        this.slime.setYRot(targetYaw);
+        this.slime.yBodyRot = targetYaw;
+        this.slime.yHeadRot = targetYaw;
     }
 
     @Override
@@ -101,17 +104,16 @@ public class SlimeRollGoal extends Goal {
         Vec3 vel = this.rollDirection.scale(speed);
         this.slime.setDeltaMovement(vel.x, this.slime.getDeltaMovement().y, vel.z);
         this.slime.hasImpulse = true;
-        this.slime.getLookControl().setLookAt(this.slime.position().add(this.rollDirection));
+
+        this.updateFacing();
 
         if (this.slime.horizontalCollision && this.rollTicks > 5) {
             this.bounceCount++;
-            this.rollDirection = this.rollDirection.scale(-0.85D).add(
-                    (slime.getRandom().nextDouble() - 0.5) * 0.2,
+            this.rollDirection = this.rollDirection.scale(-0.85D).add((slime.getRandom().nextDouble() - 0.5) * 0.2,
                     0,
                     (slime.getRandom().nextDouble() - 0.5) * 0.2
             ).normalize();
-
-//            this.slime.playSound(this.slime.getSquishSound(), 1.0F, 1.4F);
+            this.updateFacing();
             this.slime.animations().play("squash");
         }
 
@@ -122,15 +124,11 @@ public class SlimeRollGoal extends Goal {
                 e -> e != this.slime && !(e instanceof AbstractSlimeEntity)
         )) {
             if (victim.hurtTime > 0 || !this.alreadyHit.add(victim)) continue;
-
             float damageScale = (float) (damage * (1.0D + (this.slime.vitals().getAgitation() * 0.5D)));
             victim.hurt(this.slime.damageSources().mobAttack(this.slime), damageScale);
-
             Vec3 knock = this.rollDirection.scale(0.8D).add(0, 0.35D, 0);
             victim.setDeltaMovement(victim.getDeltaMovement().add(knock));
             victim.hurtMarked = true;
-
-//            this.slime.playSound(this.slime.getSquishSound(), 1.0F, 0.9F);
         }
     }
 }

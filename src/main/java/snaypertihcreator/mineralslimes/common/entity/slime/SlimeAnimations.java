@@ -3,6 +3,7 @@ package snaypertihcreator.mineralslimes.common.entity.slime;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.slime.FaceExpression;
+import snaypertihcreator.mineralslimes.common.slime.LocomotionType;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -30,7 +31,12 @@ public class SlimeAnimations {
     }
 
     public void register(AnimatableManager.ControllerRegistrar controllers) {
-        var ctrl = new AnimationController<>(slime, CONTROLLER, 4, state -> state.setAndContinue(loop("idle")))
+        var ctrl = new AnimationController<>(slime, CONTROLLER, 4, state -> {
+            if (slime.feeding().isEating()) return state.setAndContinue(loop("eat"));
+            if (slime.getLocomotion() == LocomotionType.ROLL) return state.setAndContinue(loop("roll"));
+
+            return state.setAndContinue(loop("idle"));
+        })
                 .triggerableAnim("eat", once("eat"))
                 .triggerableAnim("squash", once("squash"))
                 .setCustomInstructionKeyframeHandler(event ->

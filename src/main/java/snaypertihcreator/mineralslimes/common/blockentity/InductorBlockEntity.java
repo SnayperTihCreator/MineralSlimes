@@ -24,6 +24,7 @@ import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
 import snaypertihcreator.mineralslimes.common.blocks.InductorBlock;
 import snaypertihcreator.mineralslimes.common.fance.FencePart;
 import snaypertihcreator.mineralslimes.common.fance.parts.EmitterPart;
+import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import snaypertihcreator.mineralslimes.common.math.OBB;
 
 import java.util.*;
@@ -355,13 +356,19 @@ public class InductorBlockEntity extends CorralBlockEntity {
     private void applyWallCollision(ServerLevel level) {
         if (activeWalls.isEmpty()) return;
 
+        long gameTime = level.getGameTime();
+
         for (var entry : activeWalls.entrySet()) {
             BlockPos other = entry.getKey();
             if (getBlockPos().compareTo(other) >= 0) continue;
 
             OBB wall = entry.getValue();
+
+            long wallId = getBlockPos().asLong() ^ (other.asLong() * 31L);
+
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, wall.boundingBox())) {
                 if (e instanceof Mob) {
+                    if (VakPakItem.canPassWall(e, wallId, gameTime)) continue;
                     wall.collide(e);
                 }
             }

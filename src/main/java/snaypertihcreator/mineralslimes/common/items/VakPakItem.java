@@ -3,6 +3,7 @@ package snaypertihcreator.mineralslimes.common.items;
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -71,6 +72,12 @@ public final class VakPakItem extends Item implements GeoItem {
         }
     }
 
+    public static final String TAG_SHOT_PROJECTILE = "vakpak_shot_projectile";
+    public static final String NBT_PASS_BARRIER_UNTIL = "vakpak_pass_barrier_until";
+    public static final String NBT_PASSED_WALL_ID = "vakpak_passed_wall_id";
+    public static final String NBT_LAST_WALL_TICK = "vakpak_last_wall_tick";
+    public static final int SHOT_PASSTHROUGH_TICKS = 50;
+
     private static final double MAX_DISTANCE = 12.0;
     private static final double CONE_ANGLE_DEGREES = 60.0;
     private static final String LAST_SHOT_KEY = modLoc("vakpak_last_shot").toString();
@@ -102,6 +109,60 @@ public final class VakPakItem extends Item implements GeoItem {
     public VakPakItem() {
         super(new Properties().stacksTo(1));
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
+    }
+
+    public static void markShotProjectile(@NotNull Entity entity, long currentTick) {
+        entity.addTag(TAG_SHOT_PROJECTILE);
+        CompoundTag data = entity.getPersistentData();
+        data.putLong(NBT_PASS_BARRIER_UNTIL, currentTick + SHOT_PASSTHROUGH_TICKS);
+        data.remove(NBT_PASSED_WALL_ID);
+        data.remove(NBT_LAST_WALL_TICK);
+    }
+
+    public static void removeBypassTag(@NotNull Entity entity) {
+        entity.removeTag(TAG_SHOT_PROJECTILE);
+        net.minecraft.nbt.CompoundTag data = entity.getPersistentData();
+        data.remove(NBT_PASS_BARRIER_UNTIL);
+        data.remove(NBT_PASSED_WALL_ID);
+        data.remove(NBT_LAST_WALL_TICK);
+    }
+
+    public static boolean canPassWall(@NotNull Entity entity, long wallId, long currentTick) {
+        if (!entity.getTags().contains(TAG_SHOT_PROJECTILE)) return false;
+
+        net.minecraft.nbt.CompoundTag data = entity.getPersistentData();
+        long expiryTick = data.getLong(NBT_PASS_BARRIER_UNTIL);
+        if (currentTick > expiryTick) {
+            removeBypassTag(entity);
+            return false;
+        }
+
+        if (entity.tickCount > 3 && (entity.onGround() || entity.getDeltaMovement().horizontalDistanceSqr() < 0.005)) {
+            removeBypassTag(entity);
+            return false;
+        }
+
+        if (data.contains(NBT_PASSED_WALL_ID)) {
+            long passedWall = data.getLong(NBT_PASSED_WALL_ID);
+            long lastTick = data.getLong(NBT_LAST_WALL_TICK);
+
+            if (passedWall != wallId) {
+                removeBypassTag(entity);
+                return false;
+            }
+
+            if (currentTick - lastTick > 1) {
+                removeBypassTag(entity);
+                return false;
+            }
+
+            data.putLong(NBT_LAST_WALL_TICK, currentTick);
+            return true;
+        } else {
+            data.putLong(NBT_PASSED_WALL_ID, wallId);
+            data.putLong(NBT_LAST_WALL_TICK, currentTick);
+            return true;
+        }
     }
 
     public static VakPakInventory refreshInventory(ItemStack stack) {
@@ -176,7 +237,7 @@ public final class VakPakItem extends Item implements GeoItem {
         var h = VakPakBlockVacuumRegistry.get(state.getBlock());
         if (h != null) {
             h.onVacuum(ctx);
-            if(ctx.isConsumed()) return true;
+            if (ctx.isConsumed()) return true;
         }
 
         return inventory.tryVacuumBlock(ctx, upgrades);
@@ -207,19 +268,23 @@ public final class VakPakItem extends Item implements GeoItem {
         Vec3 shootVec = look.scale(1.5);
 
         if (slot.shoot(level, player, spawnPos, shootVec)) {
+            AABB spawnBox = new AABB(spawnPos.x - 1.2, spawnPos.y - 1.2, spawnPos.z - 1.2, spawnPos.x + 1.2, spawnPos.y + 1.2, spawnPos.z + 1.2);
+            for (Entity e : level.getEntities((Entity) null, spawnBox, ent -> ent != player && ent.tickCount <= 1))
+                markShotProjectile(e, now);
+
             if (slot.isEmpty()) inventory.clearSelected();
             INVENTORY.set(stack, inventory);
         }
     }
 
-    private static @NotNull List<Entity> findTargetsInCone(@NotNull Level level, Player player) {
+    private static @NotNull List<Entity> findTargetsInCone(@NotNull Level level, @NotNull Player player) {
         Vec3 eyePos = player.getEyePosition();
         Vec3 lookVec = player.getLookAngle();
         double cosHalfAngle = Math.cos(Math.toRadians(CONE_ANGLE_DEGREES / 2.0));
         AABB searchBox = player.getBoundingBox().inflate(MAX_DISTANCE);
 
         return level.getEntities(player, searchBox, entity -> {
-            if (entity == player || entity instanceof Player) return false;
+            if (entity instanceof Player) return false;
             if (!entity.isAlive()) return false;
             if (!(entity instanceof ItemEntity) && !(entity instanceof LivingEntity)) return false;
 
@@ -234,7 +299,7 @@ public final class VakPakItem extends Item implements GeoItem {
         });
     }
 
-    private static void pullEntityTowardsPlayer(Entity entity, Vec3 targetPos) {
+    private static void pullEntityTowardsPlayer(@NotNull Entity entity, @NotNull Vec3 targetPos) {
         Vec3 toTarget = targetPos.subtract(entity.position());
         double dist = toTarget.length();
         if (dist < 1.0E-4) return;
@@ -290,9 +355,7 @@ public final class VakPakItem extends Item implements GeoItem {
                     LAST_SLOT_TICK.put(stack, tick);
                     state.getController().forceAnimationReset();
                 }
-            } else {
-                LAST_SLOT_TICK.remove(stack);
-            }
+            } else LAST_SLOT_TICK.remove(stack);
 
             return switch (vps) {
                 case SHOT -> state.setAndContinue(ANIM_SHOT);

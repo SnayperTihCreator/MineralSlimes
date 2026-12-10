@@ -121,6 +121,11 @@ public record SlimeType(
             return this;
         }
 
+        public Builder addAbility(LocomotionType... abilities) {
+            this.abilities.addAll(Arrays.asList(abilities));
+            return this;
+        }
+
         public Builder fireImmune(boolean fireImmune) {
             this.fireImmune = fireImmune;
             return this;
