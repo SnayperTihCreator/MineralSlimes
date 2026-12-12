@@ -55,9 +55,9 @@ public class SlimeAnimations {
 
     private void handle(@NotNull String instruction) {
         this.keyframeFace = switch (instruction) {
-            case "face open"   -> FaceExpression.OPEN;
-            case "face chew"   -> FaceExpression.CHEW;
-            case "face normal" -> FaceExpression.NORMAL;
+            case "face open"   -> FaceExpression.AWE;
+            case "face chew"   -> FaceExpression.CHOMPING;
+            case "face normal" -> FaceExpression.HAPPY;
             default -> this.keyframeFace;
         };
     }

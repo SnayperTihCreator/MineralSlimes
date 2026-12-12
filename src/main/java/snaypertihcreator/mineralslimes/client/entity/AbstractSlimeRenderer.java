@@ -34,10 +34,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static snaypertihcreator.mineralslimes.client.RenderUtil.isTranslucentRenderType;
+import static snaypertihcreator.mineralslimes.common.slime.FaceExpression.UvRect;
 
 public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> extends GeoEntityRenderer<T> {
-    public record UvRect(int u, int v, int width, int height) {}
-
     public record UvRemap(float srcMinU, float srcMinV, float srcSpanU, float srcSpanV,
                           float dstMinU, float dstMinV, float dstSpanU, float dstSpanV) {
         float mapU(float u) {

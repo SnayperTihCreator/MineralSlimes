@@ -16,14 +16,17 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
+import static snaypertihcreator.mineralslimes.common.slime.FaceExpression.UvRect;
 
 public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeRenderer<T> {
     private static final String FACE = "face";
     private static final String COVER = "cover";
 
     private static final ResourceLocation TEX_NORMAL = modLoc("textures/entity/mood/normal.png");
+    private static final ResourceLocation DEFAULT_MOODS = modLoc("textures/entity/mood/default.png");
+    private ResourceLocation CUSTOM_MOODS = null;
 
-    private final Map<FaceExpression, ResourceLocation> moods = new EnumMap<>(FaceExpression.class);
+    private Map<FaceExpression, ResourceLocation> moods = null;
     private final int tint;
 
     @Contract("_ -> new")
@@ -35,10 +38,12 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
         super(ctx, type);
         this.tint = type.tint();
 
-
-        for (FaceExpression face : FaceExpression.values()) {
-            handleCustomMood(type, face);
+        if (type.isUseUnion() == SlimeType.UnionFaceType.ONE) {
+            moods = new EnumMap<>(FaceExpression.class);
+            for (FaceExpression face : FaceExpression.values()) handleCustomMood(type, face);
         }
+
+        this.CUSTOM_MOODS = (type.isUseUnion() == SlimeType.UnionFaceType.CUSTOM)? getMood(type.id().getPath()): null;
     }
 
     private void handleCustomMood(@NotNull SlimeType type, @NotNull FaceExpression face) {
@@ -56,7 +61,7 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
             return FaceExpression.HUNGRY;
 
         return switch (slime.vitals().getState()) {
-            case NORMAL           -> FaceExpression.NORMAL;
+            case NORMAL           -> FaceExpression.HAPPY;
             case HUNGRY, AGITATED -> FaceExpression.HUNGRY;
         };
     }
@@ -72,8 +77,18 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
 
     @Override
     protected @Nullable ResourceLocation getTextureForBone(@NotNull GeoBone bone, T animatable) {
-        if (FACE.equals(bone.getName()))
-            return moods.getOrDefault(faceOf(animatable), TEX_NORMAL);
+        if (FACE.equals(bone.getName())) {
+            var type = animatable.slimeType();
+            var face = faceOf(animatable);
+            if (type.isUseUnion() != SlimeType.UnionFaceType.ONE){
+                if (CUSTOM_MOODS != null && type.moods().containsKey(face.getTextureName()) )
+                    return CUSTOM_MOODS;
+                if (CUSTOM_MOODS != null && type.isAllCustomMood())
+                    return CUSTOM_MOODS;
+                return DEFAULT_MOODS;
+            }
+            return moods.getOrDefault(face, TEX_NORMAL);
+        }
         return null;
     }
 
@@ -85,8 +100,11 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
 
     @Override
     protected @Nullable UvRect getUvRectForBone(@NotNull GeoBone bone, T animatable, @Nullable ResourceLocation texture) {
-        if (FACE.equals(bone.getName()))
+        if (FACE.equals(bone.getName())) {
+            if (animatable.slimeType().isUseUnion() != SlimeType.UnionFaceType.ONE)
+                return faceOf(animatable).getUvRect();
             return fullTexture(texture != null ? texture : TEX_NORMAL);
+        }
         return null;
     }
 }

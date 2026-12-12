@@ -39,7 +39,8 @@ public record SlimeType(
         float width,
         float height,
         List<String> extraAnimations,
-        Map<String, String> moods
+        Map<String, String> moods,
+        UnionFaceType isUseUnion
 ) {
     @SuppressWarnings("unused")
     public record Product(Supplier<? extends Item> item, int count) {
@@ -53,6 +54,12 @@ public record SlimeType(
         public ItemStack create(int count){ return new ItemStack(item.get(), count); }
     }
 
+    public enum UnionFaceType{
+        ONE,
+        DEFAULT,
+        CUSTOM
+    }
+
     @Contract("_, _, _ -> new")
     public static @NotNull Builder builder(String name, int priority, int tint) {
         return new Builder(MineralSlimes.modLoc(name), priority, Component.translatable("entity." + MineralSlimes.MODID + "." + name + "_slime"), name + "_slime", tint);
@@ -64,6 +71,10 @@ public record SlimeType(
 
     public boolean canUse(LocomotionType type) {
         return this.baseLocomotion == type || this.abilities.contains(type);
+    }
+
+    public boolean isAllCustomMood(){
+        return this.moods.containsKey("all");
     }
 
     @SuppressWarnings({"unused", "UnusedReturnValue"})
@@ -80,6 +91,7 @@ public record SlimeType(
         private List<Supplier<Item>> likeFoods = List.of();
         private List<String> extraAnimations = List.of();
 
+        private UnionFaceType isUseUnion = UnionFaceType.DEFAULT;
         private boolean fireImmune = false;
         private LocomotionType baseLocomotion = LocomotionType.BOUNCE;
         private int maxSaturation = 100;
@@ -107,7 +119,7 @@ public record SlimeType(
         }
 
         public Builder customNormalMood(){
-            customMood("normal");
+            customMood("happy");
             return this;
         }
 
@@ -131,11 +143,29 @@ public record SlimeType(
             return this;
         }
 
-        @Contract("_ -> this")
         public Builder customMood(String @NotNull ... targets){
             for (var target: targets)
                 moods.put(target, "%s_%s".formatted(target, id.getPath()));
             return this;
+        }
+
+        public Builder customMoodAll(){
+            moods.put("all", "all");
+            return this;
+        }
+
+        public Builder usedUnion(boolean status){
+            this.isUseUnion = status?UnionFaceType.DEFAULT:UnionFaceType.ONE;
+            return this;
+        }
+
+        public Builder usedUnionCustom(){
+            this.isUseUnion = UnionFaceType.CUSTOM;
+            return this;
+        }
+
+        public Builder usedUnion(){
+            return this.usedUnion(true);
         }
 
         public Builder triggerable(String... anims){
@@ -212,7 +242,7 @@ public record SlimeType(
                     maxSaturation, hungryThreshold, saturationTickRate,
                     eatSpeed, searchRadius, eatDurationTicks, eatGrabTick,
                     health, speed, attackDamage, width, height,
-                    extraAnimations, Collections.unmodifiableMap(moods));
+                    extraAnimations, Collections.unmodifiableMap(moods), isUseUnion);
         }
     }
 }

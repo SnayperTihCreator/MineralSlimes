@@ -97,8 +97,9 @@ public class ModSlimes {
                     .diet(Diet.of(Diet.FRUIT))
                     .baseLocomotion(LocomotionType.QUANTUM)
                     .products(new SlimeType.Product(ModItems.QUANTUM_PLORT, 1))
-                    .likeFood(() -> ModItems.PHASE_LEMON.get()),
-            false
+                    .likeFood(() -> ModItems.PHASE_LEMON.get())
+                    .customMoodAll().usedUnionCustom()
+            , false
     );
 
     public static final Entry<RockySlimeEntity> ROCKY = register("rocky", 3, 0xFFCCCEFF, RockySlimeEntity::new, b -> b
@@ -112,14 +113,14 @@ public class ModSlimes {
             .diet(Diet.of(Diet.MEAT))
             .products(new SlimeType.Product(ModItems.TUBBY_PLORT, 1))
             .addAbility(LocomotionType.STALK, LocomotionType.POUNCE)
-            .customNormalMood()
+            .customNormalMood().usedUnionCustom()
     );
 
     public static final Entry<PuddleSlimeEntity> PUDDLE = register("puddle", -1, 0xFFFFFFFF, PuddleSlimeEntity::new, b -> b
             .diet(Diet.of(Diet.WATER))
             .baseLocomotion(LocomotionType.SLIDE)
             .products(new SlimeType.Product(ModItems.PUDDLE_PLORT, 1))
-            .customMood("normal", "chew", "open", "hungry")
+            .customMoodAll().usedUnionCustom()
     );
 
 }
