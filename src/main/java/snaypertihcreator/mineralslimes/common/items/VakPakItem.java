@@ -161,7 +161,7 @@ public final class VakPakItem extends Item implements GeoItem {
 
         if (changed) INVENTORY.set(stack, inventory);
     }
-    }
+    
 
     private static boolean vacuumTargetedBlock(Level level, @NotNull Player player, VakPakInventory inventory, VakPakUpgrades upgrades) {
         BlockHitResult hit = (BlockHitResult) player.pick(MAX_DISTANCE, 0.0F, true);

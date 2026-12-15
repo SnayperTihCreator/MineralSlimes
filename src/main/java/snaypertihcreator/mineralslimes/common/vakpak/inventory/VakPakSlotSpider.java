@@ -3,151 +3,189 @@ package snaypertihcreator.mineralslimes.common.vakpak.inventory;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import snaypertihcreator.mineralslimes.MineralSlimes;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.ModTags;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
-public final class VakPakSlotSpider extends VakPakSlot{
-    public static final int MAX_COUNT = 64;
+public final class VakPakSlotSpider extends VakPakSlot {
+    public static final int MAX_GROUPS = 8;
     public static final Component UNKNOWN_ENTITY = Component.translatable("mineralslimes.vakpak.unknown_entity");
-    private static final String[] REMOVES_TAG = {"Pos", "Motion", "Rotation", "OnGround", "FallDistance",
-            "PortalCooldown", "FallFlying", "Fire", "HurtByTimestamp", "HurtTime", "DeathTime", "UUID"};
 
     public static final MapCodec<VakPakSlotSpider> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-            CompoundTag.CODEC.fieldOf("data").forGetter(VakPakSlotSpider::getEntityData),
-            Codec.intRange(0, MAX_COUNT).optionalFieldOf("count", 1).forGetter(VakPakSlotSpider::count)
-    ).apply(inst, VakPakSlotSpider::new));
+            VakPakUtil.EntityGroup.CODEC.listOf().optionalFieldOf("groups", List.of()).forGetter(VakPakSlotSpider::groups),
+            CompoundTag.CODEC.optionalFieldOf("data").forGetter(VakPakSlotSpider::legacyData),
+            Codec.INT.optionalFieldOf("count").forGetter(VakPakSlotSpider::legacyCount)
+    ).apply(inst, (groups, data, count) ->
+            fromCodec(groups, data.orElse(null), count.orElse(null))
+    ));
 
-    private final CompoundTag entityData;
-    private int count;
+    public static final VakPakSlotType.EntitySlotFactory FACTORY = new VakPakSlotType.EntitySlotFactory() {
+        @Override
+        public boolean canCreate(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+            return (entity instanceof Spider && upgrades.has(ModUpgradeTypes.SAFE_VACUUMING));
+        }
 
-    public VakPakSlotSpider(CompoundTag entityData, int count) {
-        this.entityData = entityData;
-        this.count = count;
+        @Override
+        public @NotNull VakPakSlot create(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+            VakPakSlotSpider slot = new VakPakSlotSpider();
+            slot.insertSplit(VakPakUtil.EntitySplitter.split(entity), capacity(upgrades));
+            entity.discard();
+            return slot;
+        }
+    };
+
+    private final List<VakPakUtil.EntityGroup> groups;
+    private ResourceLocation typeId;
+
+    public VakPakSlotSpider(List<VakPakUtil.EntityGroup> groups) {
+        this.groups = new ArrayList<>(groups);
+        this.groups.removeIf(VakPakUtil.EntityGroup::isEmpty);
+        syncType();
     }
 
     public VakPakSlotSpider() {
-      this(new CompoundTag(), 0);
+        this(List.of());
     }
 
-    public VakPakSlotSpider(Entity entity) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString("id", EntityType.getKey(entity.getType()).toString());
-        entity.saveWithoutId(tag);
-        for (String key : REMOVES_TAG) tag.remove(key);
-        this.entityData = tag;
-        this.count = 1;
+    @Deprecated(forRemoval = true)
+    @Contract("_, _, _ -> new")
+    private static @NotNull VakPakSlotSpider fromCodec(@NotNull List<VakPakUtil.EntityGroup> groups, @Nullable CompoundTag legacyData, @Nullable Integer legacyCount) {
+        int n = legacyCount != null ? legacyCount : 0;
+        if (groups.isEmpty() && legacyData != null && n > 0) {
+            VakPakUtil.EntitySplitter.Split s = VakPakUtil.EntitySplitter.fromSaved(legacyData);
+            VakPakUtil.EntityGroup.Run run = new VakPakUtil.EntityGroup.Run(s.unique(), Math.min(n, 64));
+            return new VakPakSlotSpider(List.of(new VakPakUtil.EntityGroup(s.template(), List.of(run))));
+        }
+        return new VakPakSlotSpider(groups);
     }
 
-    @Override public boolean equals(Object obj) {
-        return obj instanceof VakPakSlotSpider other
-                && this.entityData.equals(other.entityData)
-                && this.count == other.count;
+    @Deprecated(forRemoval = true)
+    @Contract(pure = true)
+    private @NotNull Optional<CompoundTag> legacyData() { return Optional.empty(); }
+    @Deprecated(forRemoval = true)
+    @Contract(pure = true)
+    private @NotNull Optional<Integer> legacyCount() { return Optional.empty(); }
+
+    @Nullable
+    public EntityType<?> entityType() {
+        if (typeId == null) return null;
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(typeId).orElse(null);
     }
-    @Override public int hashCode() { return Objects.hash(entityData, count); }
-    @Override public VakPakSlot copy() { return new VakPakSlotSpider(entityData.copy(), count); }
+
     @Override
     public Component displayName() {
-        String id = entityData.getString("id");
-        EntityType<?> type = EntityType.byString(id).orElse(null);
+        EntityType<?> type = entityType();
         return type != null ? type.getDescription() : UNKNOWN_ENTITY;
     }
 
-    @Override public VakPakSlotType getType() { return VakPakSlotType.SPIDER; }
-    @Override public boolean isEmpty() { return count <= 0; }
+    public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
+        return VakPakUtil.getCapacity(upgrades);
+    }
+
+    public boolean mayAccept(@NotNull Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        if (!getType().asEntity().canCreate(entity, upgrades)) return false;
+        if (count() >= capacity(upgrades)) return false;
+        if (!groups.isEmpty() && typeId == null) return false;
+        return typeId == null || typeId.equals(EntityType.getKey(entity.getType()));
+    }
+
+    public boolean insertSplit(VakPakUtil.EntitySplitter.Split s, int capacity) {
+        if (count() >= capacity) return false;
+        if (typeId != null && !typeId.equals(s.typeId())) return false;
+
+        for (VakPakUtil.EntityGroup g : groups) {
+            if (g.matches(s)) {
+                g.push(s.unique());
+                return true;
+            }
+        }
+        if (groups.size() >= MAX_GROUPS) return false;
+
+        VakPakUtil.EntityGroup created = new VakPakUtil.EntityGroup(s.template(), List.of());
+        created.push(s.unique());
+        groups.add(created);
+        syncType();
+        return true;
+    }
+
+    @Override
+    public boolean canStackEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        return getType().asEntity().canCreate(entity, upgrades) && mayAccept(entity, upgrades);
+    }
+
+    @Override
+    public boolean vacuumEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        if (!canStackEntity(entity, upgrades)) return false;
+        if (!insertSplit(VakPakUtil.EntitySplitter.split(entity), capacity(upgrades))) return false;
+        entity.discard();
+        return true;
+    }
 
     @Override
     public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-        Entity entity = EntityType.loadEntityRecursive(entityData, level, spawned -> {
-            spawned.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
-            spawned.setDeltaMovement(shootVec);
-	    if (spawned instanceof LivingEntity livingSpawned) {
-	    livingSpawned.addEffect(new MobEffectInstance(
-		  MobEffects.MOVEMENT_SLOWDOWN,
-		  80,
-		  8,
-		  false,
-		  false,
-		  false));
-	    livingSpawned.addEffect(new MobEffectInstance(
-		  MobEffects.DAMAGE_RESISTANCE,
-		  80,
-		  5,
-		  false,
-		  false,
-		  false));
-	    livingSpawned.addEffect(new MobEffectInstance(
-		  MobEffects.WEAKNESS,
-		  80,
-		  1,
-		  false,
-		  false,
-		  false));
-	    return livingSpawned;}
-            return spawned;
+        if (groups.isEmpty()) return false;
+        int idx = groups.size() - 1;
+        VakPakUtil.EntityGroup group = groups.get(idx);
+
+        CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
+        Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
+            e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
+            e.setDeltaMovement(shootVec);
+            return e;
         });
-        if (entity == null) return false;
-        level.addFreshEntity(entity);
-        return shrink();
-    }
+        if (spawned == null) return false;
 
-    public static boolean canCreateFromEntity(Entity entity) {
-        return entity instanceof Spider;
-    }
+//       return ((entity.getType().is(ModTags.Entities.VAKED) || (entity instanceof Slime entitySlime && (entityData.contains("Size") ? entitySlime.getSize() == (entityData.getInt("Size") + 1) : true))) && canStackWith(entity.getType()) && count() < MAX_COUNT);
 
-    public static VakPakSlotSpider createFromEntity(Entity entity) {
-        VakPakSlotSpider slot = new VakPakSlotSpider(entity);
-        entity.discard();
-        return slot;
-    }
-
-    @Override
-    public boolean canStackEntity(Entity entity) {
-        return (entity instanceof Spider && canStackWith(entity.getType()) && count() < MAX_COUNT);
-    }
-
-    @Override
-    public boolean vacuumEntity(Entity entity) {
-        if (!canStackEntity(entity)) return false;
-        if (!tryStack(1)) return false;
-        entity.discard();
         return true;
     }
 
+    @Override public VakPakSlotType getType() { return VakPakSlotType.ENTITY; }
+    @Override public boolean isEmpty() { return groups.isEmpty(); }
     @Override public boolean canBeReplaced() { return isEmpty(); }
 
-    @SuppressWarnings("unused")
-    public static boolean canCreateFromBlock(BlockState state) { return false; }
-    @SuppressWarnings("unused")
-    public static VakPakSlotSpider createFromBlock(VakPakVacuumContext ctx) { return null; }
-
-    public boolean canStackWith(EntityType<?> type) {
-	return entityData.getString("id").equals(EntityType.getKey(type).toString());
-    }
-    public boolean tryStack(int amount) {
-        if (count + amount > MAX_COUNT) return false;
-        count += amount;
-        return true;
-    }
-    public boolean shrink() {
-        return --count <= 0;
+    @Override
+    public VakPakSlot copy() {
+        return new VakPakSlotSpider(groups.stream().map(VakPakUtil.EntityGroup::copy).toList());
     }
 
+    public List<VakPakUtil.EntityGroup> groups() { return List.copyOf(groups); }
 
-    public CompoundTag getEntityData() { return entityData; }
-    public int count() { return count; }
+    public int count() {
+        int sum = 0;
+        for (VakPakUtil.EntityGroup g : groups) sum += g.total();
+        return sum;
+    }
 
+    private void syncType() {
+        typeId = groups.isEmpty() ? null : ResourceLocation.tryParse(groups.getFirst().template().getString("id"));
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof VakPakSlotSpider other && groups.equals(other.groups);
+    }
+
+    @Override
+    public int hashCode() {
+        return groups.hashCode();
+    }
 }
