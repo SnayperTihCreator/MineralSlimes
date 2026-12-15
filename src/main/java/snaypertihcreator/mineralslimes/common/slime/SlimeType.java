@@ -9,14 +9,16 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Supplier;
 
 public record SlimeType(
         ResourceLocation id,
+
+        LocomotionType baseLocomotion,
+        Set<LocomotionType> abilities,
+        boolean fireImmune,
+
         int priority,
         Component displayName,
         int dietFlags,
@@ -37,7 +39,8 @@ public record SlimeType(
         float width,
         float height,
         List<String> extraAnimations,
-        Map<String, String> moods
+        Map<String, String> moods,
+        UnionFaceType isUseUnion
 ) {
     @SuppressWarnings("unused")
     public record Product(Supplier<? extends Item> item, int count) {
@@ -51,6 +54,12 @@ public record SlimeType(
         public ItemStack create(int count){ return new ItemStack(item.get(), count); }
     }
 
+    public enum UnionFaceType{
+        ONE,
+        DEFAULT,
+        CUSTOM
+    }
+
     @Contract("_, _, _ -> new")
     public static @NotNull Builder builder(String name, int priority, int tint) {
         return new Builder(MineralSlimes.modLoc(name), priority, Component.translatable("entity." + MineralSlimes.MODID + "." + name + "_slime"), name + "_slime", tint);
@@ -58,6 +67,14 @@ public record SlimeType(
 
     public boolean isLiked(ItemStack stack) {
         return likeFoods.stream().anyMatch(s -> stack.is(s.get()));
+    }
+
+    public boolean canUse(LocomotionType type) {
+        return this.baseLocomotion == type || this.abilities.contains(type);
+    }
+
+    public boolean isAllCustomMood(){
+        return this.moods.containsKey("all");
     }
 
     @SuppressWarnings({"unused", "UnusedReturnValue"})
@@ -69,8 +86,14 @@ public record SlimeType(
         private final int priority;
 
         private int dietFlags;
+
         private List<Product> products = List.of();
         private List<Supplier<Item>> likeFoods = List.of();
+        private List<String> extraAnimations = List.of();
+
+        private UnionFaceType isUseUnion = UnionFaceType.DEFAULT;
+        private boolean fireImmune = false;
+        private LocomotionType baseLocomotion = LocomotionType.BOUNCE;
         private int maxSaturation = 100;
         private int hungryThreshold = 40;
         private int saturationTickRate = 40;
@@ -84,8 +107,8 @@ public record SlimeType(
         private float width = 1.0F;
         private float height = 1.0F;
 
-        private List<String> extraAnimations = List.of();
         private final Map<String, String> moods = new HashMap<>();
+        private final Set<LocomotionType> abilities = EnumSet.noneOf(LocomotionType.class);
 
         private Builder(ResourceLocation id, int priority, Component displayName, String modelKey, int tint) {
             this.id = id;
@@ -96,14 +119,53 @@ public record SlimeType(
         }
 
         public Builder customNormalMood(){
-            customMood("normal");
+            customMood("happy");
             return this;
         }
 
-        public Builder customMood(String... targets){
+        public Builder baseLocomotion(LocomotionType baseLocomotion) {
+            this.baseLocomotion = baseLocomotion;
+            return this;
+        }
+
+        public Builder addAbility(LocomotionType ability) {
+            this.abilities.add(ability);
+            return this;
+        }
+
+        public Builder addAbility(LocomotionType... abilities) {
+            this.abilities.addAll(Arrays.asList(abilities));
+            return this;
+        }
+
+        public Builder fireImmune(boolean fireImmune) {
+            this.fireImmune = fireImmune;
+            return this;
+        }
+
+        public Builder customMood(String @NotNull ... targets){
             for (var target: targets)
                 moods.put(target, "%s_%s".formatted(target, id.getPath()));
             return this;
+        }
+
+        public Builder customMoodAll(){
+            moods.put("all", "all");
+            return this;
+        }
+
+        public Builder usedUnion(boolean status){
+            this.isUseUnion = status?UnionFaceType.DEFAULT:UnionFaceType.ONE;
+            return this;
+        }
+
+        public Builder usedUnionCustom(){
+            this.isUseUnion = UnionFaceType.CUSTOM;
+            return this;
+        }
+
+        public Builder usedUnion(){
+            return this.usedUnion(true);
         }
 
         public Builder triggerable(String... anims){
@@ -172,14 +234,15 @@ public record SlimeType(
             return this;
         }
 
-        public SlimeType build() {
+        @Contract(" -> new")
+        public @NotNull SlimeType build() {
             return new SlimeType(
-                    id, priority, displayName, dietFlags, tint,
+                    id, baseLocomotion, abilities, fireImmune, priority, displayName, dietFlags, tint,
                     likeFoods, products, modelKey,
                     maxSaturation, hungryThreshold, saturationTickRate,
                     eatSpeed, searchRadius, eatDurationTicks, eatGrabTick,
                     health, speed, attackDamage, width, height,
-                    extraAnimations, Collections.unmodifiableMap(moods));
+                    extraAnimations, Collections.unmodifiableMap(moods), isUseUnion);
         }
     }
 }

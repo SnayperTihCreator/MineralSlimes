@@ -44,7 +44,7 @@ public class CorralRenderer implements BlockEntityRenderer<CorralBlockEntity> {
         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(fence, pose, buffers, light, packedOverlay, ModelData.EMPTY, null);
     }
 
-    protected static void transformToPart(PoseStack pose, FencePart part) {
+    protected static void transformToPart(@NotNull PoseStack pose, @NotNull FencePart part) {
         pose.translate(0.5, 0, 0.5);
         if (part.getAngle() >= 0){
             pose.mulPose(Axis.YN.rotationDegrees(part.getAngle()));

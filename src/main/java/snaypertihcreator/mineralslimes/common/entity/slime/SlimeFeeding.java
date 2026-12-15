@@ -9,6 +9,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
@@ -26,6 +27,7 @@ public final class SlimeFeeding {
     private boolean isDoubleProduct = false;
 
     private static final int NUTRITION_SCALE = 10;
+    public static final double INCHING_DISTANCE_SQ = 6.25D;
 
     public SlimeFeeding(AbstractSlimeEntity slime) {
         this.slime = slime;
@@ -47,7 +49,6 @@ public final class SlimeFeeding {
         this.reservedFood = null;
     }
 
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isTakenByOther(Entity food) {
         List<AbstractSlimeEntity> others = slime.level().getEntitiesOfClass(
                 AbstractSlimeEntity.class,
@@ -66,17 +67,19 @@ public final class SlimeFeeding {
 
         this.eatingTarget = target;
         this.reservedFood = target;
-        this.eatTimer = Math.max(slime.slimeType().eatDurationTicks(),
-                slime.slimeType().eatGrabTick() + 1); // гарантируем достижимый grabTick
+
+        this.eatTimer = Math.max(slime.slimeType().eatDurationTicks(), 60);
         this.ateSomething = false;
         this.eatenNutrition = 0;
         this.isDoubleProduct = false;
-        slime.getNavigation().stop();
-        slime.animations().play("eat");
+
+        this.slime.getNavigation().stop();
+        this.slime.setDeltaMovement(0, this.slime.getDeltaMovement().y, 0);
+        this.slime.animations().play("eat");
         return true;
     }
 
-    private static int nutritionOf(ItemStack stack) {
+    private static int nutritionOf(@NotNull ItemStack stack) {
         FoodProperties props = stack.get(DataComponents.FOOD);
         return props != null ? Math.max(1, props.nutrition()) * NUTRITION_SCALE : NUTRITION_SCALE;
     }
@@ -84,6 +87,9 @@ public final class SlimeFeeding {
     public void tick() {
         if (this.eatTimer <= 0) return;
         if (slime.level().isClientSide) return;
+
+        Vec3 delta = this.slime.getDeltaMovement();
+        this.slime.setDeltaMovement(0, Math.min(0, delta.y), 0);
 
         if (this.eatingTarget != null && !this.eatingTarget.isAlive() && this.eatTimer > slime.slimeType().eatGrabTick()) {
             abort();
@@ -93,9 +99,10 @@ public final class SlimeFeeding {
         this.eatTimer--;
 
         if (this.eatingTarget != null && this.eatTimer > slime.slimeType().eatGrabTick()) {
-            slime.getLookControl().setLookAt(this.eatingTarget);
+            slime.getLookControl().setLookAt(this.eatingTarget, 60.0F, 60.0F);
             holdFood();
         }
+
         if (this.eatTimer == slime.slimeType().eatGrabTick()) grabFood();
         if (this.eatTimer == 0) finish();
     }
@@ -104,6 +111,7 @@ public final class SlimeFeeding {
         if (this.eatingTarget instanceof ItemEntity item && item.isAlive()) {
             item.setPickUpDelay(10);
             item.setNoGravity(false);
+            item.setDeltaMovement(0, -0.05, 0);
         }
         this.isDoubleProduct = false;
         this.eatingTarget = null;
@@ -111,16 +119,15 @@ public final class SlimeFeeding {
         this.eatTimer = 0;
         this.eatenNutrition = 0;
         this.ateSomething = false;
+        this.slime.setCrawling(false);
     }
 
-    @SuppressWarnings("RedundantIfStatement")
-    public boolean canEat(ItemStack stack) {
+    public boolean canEat(@NotNull ItemStack stack) {
         if (stack.isEmpty()) return false;
         int flags = slime.slimeType().dietFlags();
         if (Diet.hasFlag(flags, Diet.MEAT)   && stack.is(ModTags.Items.MEAT))   return true;
         if (Diet.hasFlag(flags, Diet.VEGGIE) && stack.is(ModTags.Items.VEGGIES)) return true;
-        if (Diet.hasFlag(flags, Diet.FRUIT)  && stack.is(ModTags.Items.FRUITS))  return true;
-        return false;
+        return Diet.hasFlag(flags, Diet.FRUIT) && stack.is(ModTags.Items.FRUITS);
     }
 
     public boolean canEatWorldItem(ItemStack stack) {
@@ -132,11 +139,11 @@ public final class SlimeFeeding {
             item.setPickUpDelay(32767);
             item.setNoGravity(true);
             item.setDeltaMovement(Vec3.ZERO);
-            Vec3 mouth = slime.position().add(slime.getLookAngle().normalize().scale(0.9))
-                    .add(0, slime.getBbHeight() * 0.5, 0);
+            Vec3 mouth = slime.position().add(slime.getLookAngle().normalize().scale(0.6))
+                    .add(0, slime.getBbHeight() * 0.35, 0);
             item.setPos(mouth.x, mouth.y, mouth.z);
         } else if (this.eatingTarget instanceof LivingEntity prey && prey.isAlive()) {
-            Vec3 pull = slime.position().subtract(prey.position()).scale(0.2);
+            Vec3 pull = slime.position().subtract(prey.position()).scale(0.25);
             prey.setDeltaMovement(pull.x, prey.getDeltaMovement().y + 0.05, pull.z);
             prey.hurtMarked = true;
             if (prey instanceof PathfinderMob finder) finder.getNavigation().stop();
@@ -178,7 +185,7 @@ public final class SlimeFeeding {
         return slime.slimeType().isLiked(stack);
     }
 
-    private void consumeDrops(Entity prey) {
+    private void consumeDrops(@NotNull Entity prey) {
         List<ItemEntity> drops = slime.level().getEntitiesOfClass(ItemEntity.class,
                 prey.getBoundingBox().inflate(1.5), d -> canEatWorldItem(d.getItem()));
         for (ItemEntity drop : drops) {
@@ -191,8 +198,6 @@ public final class SlimeFeeding {
     private void finish() {
         if (this.ateSomething) {
             slime.vitals().feed(this.eatenNutrition);
-            slime.vitals().setState(SlimeVitals.SlimeState.NORMAL);
-
             int multiplier = isDoubleProduct ? 2 : 1;
             for (var product : slime.slimeType().products()) {
                 if (product.isEmpty()) continue;
@@ -206,5 +211,6 @@ public final class SlimeFeeding {
         this.eatTimer = 0;
         this.reservedFood = null;
         this.eatingTarget = null;
+        this.slime.setCrawling(false); // Встаем с пуза обратно
     }
 }

@@ -2,13 +2,17 @@ package snaypertihcreator.mineralslimes.common.items;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,6 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
@@ -52,8 +57,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
@@ -63,7 +67,6 @@ public final class VakPakItem extends Item implements GeoItem {
         NORMAL, SHOT, USED, SLOT_CHANGE;
 
         public static final Codec<VakPakState> VAKPAK_STATE_CODEC = Codec.STRING.xmap(VakPakState::valueOf, Enum::name);
-
         public static final StreamCodec<ByteBuf, VakPakState> VAKPAK_STATE_STREAM_CODEC =
                 ByteBufCodecs.idMapper(ByIdMap.continuous(VakPakState::ordinal, VakPakState.values(), ByIdMap.OutOfBoundsStrategy.ZERO), VakPakState::ordinal);
 
@@ -76,6 +79,12 @@ public final class VakPakItem extends Item implements GeoItem {
         }
     }
 
+    public static final String TAG_SHOT_PROJECTILE = "vakpak_shot_projectile";
+    public static final String NBT_PASS_BARRIER_UNTIL = "vakpak_pass_barrier_until";
+    public static final String NBT_PASSED_WALL_ID = "vakpak_passed_wall_id";
+    public static final String NBT_LAST_WALL_TICK = "vakpak_last_wall_tick";
+    public static final int SHOT_PASSTHROUGH_TICKS = 50;
+
     private static final double MAX_DISTANCE = 12.0;
     private static final double CONE_ANGLE_DEGREES = 60.0;
     private static final String LAST_SHOT_KEY = modLoc("vakpak_last_shot").toString();
@@ -86,8 +95,6 @@ public final class VakPakItem extends Item implements GeoItem {
     private static final double MOB_BLEND  = 0.4;
     private static final double ABSORB_DISTANCE = 0.75;
 
-    private static final Map<ItemStack, Long> LAST_SLOT_TICK = new WeakHashMap<>();
-
     public static final StackData<VakPakState> STATE =
             new StackData<>(ModDataComponents.VAKPAK_STATE, () -> VakPakState.NORMAL);
     public static final StackData<Long> STATE_TICK =
@@ -97,9 +104,9 @@ public final class VakPakItem extends Item implements GeoItem {
     public static final MutableStackData<VakPakInventory> INVENTORY =
             new MutableStackData<>(ModDataComponents.VAKPAK_INVENTORY, VakPakInventory::new, VakPakInventory::new);
 
-    public static final RawAnimation ANIM_SHOT = RawAnimation.begin().thenLoop("shot");
+    public static final RawAnimation ANIM_SHOT = RawAnimation.begin().thenPlay("shot");
     public static final RawAnimation ANIM_USED = RawAnimation.begin().thenLoop("used");
-    public static final RawAnimation ANIM_SLOT_CHANGE = RawAnimation.begin().thenLoop("slotchange");
+    public static final RawAnimation ANIM_SLOT_CHANGE = RawAnimation.begin().thenPlay("slotchange");
     public static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -107,6 +114,60 @@ public final class VakPakItem extends Item implements GeoItem {
     public VakPakItem() {
         super(new Properties().stacksTo(1));
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
+    }
+
+    public static void markShotProjectile(@NotNull Entity entity, long currentTick) {
+        entity.addTag(TAG_SHOT_PROJECTILE);
+        CompoundTag data = entity.getPersistentData();
+        data.putLong(NBT_PASS_BARRIER_UNTIL, currentTick + SHOT_PASSTHROUGH_TICKS);
+        data.remove(NBT_PASSED_WALL_ID);
+        data.remove(NBT_LAST_WALL_TICK);
+    }
+
+    public static void removeBypassTag(@NotNull Entity entity) {
+        entity.removeTag(TAG_SHOT_PROJECTILE);
+        CompoundTag data = entity.getPersistentData();
+        data.remove(NBT_PASS_BARRIER_UNTIL);
+        data.remove(NBT_PASSED_WALL_ID);
+        data.remove(NBT_LAST_WALL_TICK);
+    }
+
+    public static boolean canPassWall(@NotNull Entity entity, long wallId, long currentTick) {
+        if (!entity.getTags().contains(TAG_SHOT_PROJECTILE)) return false;
+
+        CompoundTag data = entity.getPersistentData();
+        long expiryTick = data.getLong(NBT_PASS_BARRIER_UNTIL);
+        if (currentTick > expiryTick) {
+            removeBypassTag(entity);
+            return false;
+        }
+
+        if (entity.tickCount > 3 && (entity.onGround() || entity.getDeltaMovement().horizontalDistanceSqr() < 0.005)) {
+            removeBypassTag(entity);
+            return false;
+        }
+
+        if (data.contains(NBT_PASSED_WALL_ID)) {
+            long passedWall = data.getLong(NBT_PASSED_WALL_ID);
+            long lastTick = data.getLong(NBT_LAST_WALL_TICK);
+
+            if (passedWall != wallId) {
+                removeBypassTag(entity);
+                return false;
+            }
+
+            if (currentTick - lastTick > 1) {
+                removeBypassTag(entity);
+                return false;
+            }
+
+            data.putLong(NBT_LAST_WALL_TICK, currentTick);
+            return true;
+        } else {
+            data.putLong(NBT_PASSED_WALL_ID, wallId);
+            data.putLong(NBT_LAST_WALL_TICK, currentTick);
+            return true;
+        }
     }
 
     public static VakPakInventory refreshInventory(ItemStack stack) {
@@ -184,7 +245,7 @@ public final class VakPakItem extends Item implements GeoItem {
         var h = VakPakBlockVacuumRegistry.get(state.getBlock());
         if (h != null) {
             h.onVacuum(ctx);
-            if(ctx.isConsumed()) return true;
+            if (ctx.isConsumed()) return true;
         }
 
         return inventory.tryVacuumBlock(ctx, upgrades);
@@ -215,19 +276,23 @@ public final class VakPakItem extends Item implements GeoItem {
         Vec3 shootVec = look.scale(1.5);
 
         if (slot.shoot(level, player, spawnPos, shootVec)) {
+            AABB spawnBox = new AABB(spawnPos.x - 1.2, spawnPos.y - 1.2, spawnPos.z - 1.2, spawnPos.x + 1.2, spawnPos.y + 1.2, spawnPos.z + 1.2);
+            for (Entity e : level.getEntities((Entity) null, spawnBox, ent -> ent != player && ent.tickCount <= 1))
+                markShotProjectile(e, now);
+
             if (slot.isEmpty()) inventory.clearSelected();
             INVENTORY.set(stack, inventory);
         }
     }
 
-    private static @NotNull List<Entity> findTargetsInCone(@NotNull Level level, Player player) {
+    private static @NotNull List<Entity> findTargetsInCone(@NotNull Level level, @NotNull Player player) {
         Vec3 eyePos = player.getEyePosition();
         Vec3 lookVec = player.getLookAngle();
         double cosHalfAngle = Math.cos(Math.toRadians(CONE_ANGLE_DEGREES / 2.0));
         AABB searchBox = player.getBoundingBox().inflate(MAX_DISTANCE);
 
         return level.getEntities(player, searchBox, entity -> {
-            if (entity == player || entity instanceof Player) return false;
+            if (entity instanceof Player) return false;
             if (!entity.isAlive()) return false;
             if (!(entity instanceof ItemEntity) && !(entity instanceof LivingEntity)) return false;
 
@@ -242,7 +307,7 @@ public final class VakPakItem extends Item implements GeoItem {
         });
     }
 
-    private static void pullEntityTowardsPlayer(Entity entity, Vec3 targetPos) {
+    private static void pullEntityTowardsPlayer(@NotNull Entity entity, @NotNull Vec3 targetPos) {
         Vec3 toTarget = targetPos.subtract(entity.position());
         double dist = toTarget.length();
         if (dist < 1.0E-4) return;
@@ -275,33 +340,11 @@ public final class VakPakItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, state -> {
+        controllers.add(new AnimationController<>(this, "main", 2, state -> {
             ItemStack stack = state.getData(DataTickets.ITEMSTACK);
             if (stack == null) return PlayState.STOP;
 
-            Entity entity = state.getData(DataTickets.ENTITY);
-            Level level = entity != null ? entity.level() : null;
-
             VakPakState vps = STATE.getOrDefault(stack);
-            long tick = STATE_TICK.getOrDefault(stack);
-
-            if (level != null && vps != VakPakState.NORMAL && vps != VakPakState.USED) {
-                if (tick >= 0 && level.getGameTime() - tick >= vps.durationTicks()) {
-                    vps = VakPakState.NORMAL;
-                    STATE.set(stack, VakPakState.NORMAL);
-                }
-            }
-
-            if (vps == VakPakState.SLOT_CHANGE) {
-                Long lastTick = LAST_SLOT_TICK.get(stack);
-                if (lastTick == null || tick != lastTick) {
-                    LAST_SLOT_TICK.put(stack, tick);
-                    state.getController().forceAnimationReset();
-                }
-            } else {
-                LAST_SLOT_TICK.remove(stack);
-            }
-
             return switch (vps) {
                 case SHOT -> state.setAndContinue(ANIM_SHOT);
                 case USED -> state.setAndContinue(ANIM_USED);

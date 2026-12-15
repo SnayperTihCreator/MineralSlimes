@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.client.models.FenceModelRegister;
 import snaypertihcreator.mineralslimes.client.models.PartModel;
 import snaypertihcreator.mineralslimes.common.fance.FencePart;
@@ -36,7 +37,7 @@ public final class FencePartRenderers {
         PartModel<T> getModel();
     }
 
-    public static void drawModel(BakedModel model, RenderType renderType, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
+    public static void drawModel(BakedModel model, RenderType renderType, @NotNull PoseStack pose, @NotNull MultiBufferSource buffers, int packedLight, int packedOverlay) {
         VertexConsumer vc = buffers.getBuffer(renderType);
         Minecraft.getInstance().getBlockRenderer().getModelRenderer()
                 .renderModel(pose.last(), vc, null, model, 1F, 1F, 1F, packedLight, packedOverlay, ModelData.EMPTY, renderType);
@@ -48,7 +49,7 @@ public final class FencePartRenderers {
                 .renderSingleBlock(state, pose, buffers, packedLight, packedOverlay, ModelData.EMPTY, null);
     }
 
-    public static <T extends FencePart> void drawPart(PartModel<T> model, T part,
+    public static <T extends FencePart> void drawPart(@NotNull PartModel<T> model, T part,
                                                       PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         BakedModel baked = model.getModel(part);
         if (baked != FenceModelRegister.missingModel())

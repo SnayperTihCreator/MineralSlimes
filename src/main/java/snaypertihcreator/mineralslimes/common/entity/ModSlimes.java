@@ -16,6 +16,7 @@ import snaypertihcreator.mineralslimes.common.entity.slimes.*;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
+import snaypertihcreator.mineralslimes.common.slime.LocomotionType;
 import snaypertihcreator.mineralslimes.common.slime.SlimeType;
 
 import java.util.*;
@@ -94,28 +95,32 @@ public class ModSlimes {
 
     public static final Entry<QuantumSlimeEntity> QUANTUM = register("quantum", 2, 0xFFFFFFFF, QuantumSlimeEntity::new, b -> b
                     .diet(Diet.of(Diet.FRUIT))
+                    .baseLocomotion(LocomotionType.QUANTUM)
                     .products(new SlimeType.Product(ModItems.QUANTUM_PLORT, 1))
-                    .likeFood(() -> ModItems.PHASE_LEMON.get()),
-            false
+                    .likeFood(() -> ModItems.PHASE_LEMON.get())
+                    .customMoodAll().usedUnionCustom()
+            , false
     );
 
     public static final Entry<RockySlimeEntity> ROCKY = register("rocky", 3, 0xFFCCCEFF, RockySlimeEntity::new, b -> b
             .diet(Diet.of(Diet.VEGGIE))
             .likeFood(() -> Items.BEETROOT)
             .products(new SlimeType.Product(ModItems.ROCKY_PLORT, 1))
-            .triggerable("roll")
+            .addAbility(LocomotionType.ROLL)
     );
 
     public static final Entry<TubbySlimeEntity> TUBBY = register("tubby", 4, 0xFFFFFFFF, TubbySlimeEntity::new, b -> b
             .diet(Diet.of(Diet.MEAT))
             .products(new SlimeType.Product(ModItems.TUBBY_PLORT, 1))
-            .customNormalMood()
+            .addAbility(LocomotionType.STALK, LocomotionType.POUNCE)
+            .customNormalMood().usedUnionCustom()
     );
 
     public static final Entry<PuddleSlimeEntity> PUDDLE = register("puddle", -1, 0xFFFFFFFF, PuddleSlimeEntity::new, b -> b
             .diet(Diet.of(Diet.WATER))
+            .baseLocomotion(LocomotionType.SLIDE)
             .products(new SlimeType.Product(ModItems.PUDDLE_PLORT, 1))
-            .customMood("normal", "chew", "open", "hungry")
+            .customMoodAll().usedUnionCustom()
     );
 
 }
