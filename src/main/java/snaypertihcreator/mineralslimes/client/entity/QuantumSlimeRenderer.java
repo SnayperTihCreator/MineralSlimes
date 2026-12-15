@@ -3,6 +3,7 @@ package snaypertihcreator.mineralslimes.client.entity;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.client.ModRenderTypes;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
@@ -15,7 +16,7 @@ public class QuantumSlimeRenderer<T extends QuantumSlimeEntity> extends SlimeRen
     }
 
     @Override
-    protected @Nullable RenderType getRenderTypeForBone(GeoBone bone, T animatable, @Nullable ResourceLocation boneTexture) {
+    protected @Nullable RenderType getRenderTypeForBone(@NotNull GeoBone bone, @NotNull T animatable, @Nullable ResourceLocation boneTexture) {
         if (animatable.isQuantumPhase() && !"face".equals(bone.getName())) {
             if ("cover".equals(bone.getName()))
                 return ModRenderTypes.glitchEntityTranslucent.apply(boneTexture != null ? boneTexture : this.baseTexture);
