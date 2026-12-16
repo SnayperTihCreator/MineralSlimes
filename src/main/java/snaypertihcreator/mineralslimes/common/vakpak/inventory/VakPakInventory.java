@@ -114,6 +114,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
 
     public boolean tryVacuumEntity(Entity entity, @Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         int cap = VakPakSlotEntity.capacity(upgrades);
+				int scap = VakPakSlotSpider.capacity(upgrades);
         VakPakUtil.EntitySplitter.Split split = null;
 
         for (VakPakSlot slot : slots) {
@@ -125,11 +126,18 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
                     entity.discard();
                     return true;
                 }
+            } else if (slot instanceof VakPakSlotSpider ss) {
+                if (!ss.mayAccept(entity, upgrades)) continue;
+                if (split == null) split = VakPakUtil.EntitySplitter.split(entity);
+                if (ss.insertSplit(split, scap)) {
+                    entity.discard();
+                    return true;
+                }
             } else if (slot.canStackEntity(entity, upgrades) && slot.vacuumEntity(entity, upgrades)) return true;
         }
 
         VakPakSlot newSlot = createSlotFor(entity, upgrades);
-        return newSlot != null && putIntoReplaceable(newSlot);
+        return newSlst != null && putIntoReplaceable(newSlot);
     }
 
     @SuppressWarnings("unused")

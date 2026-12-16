@@ -97,7 +97,7 @@ public final class VakPakSlotSpider extends VakPakSlot {
     }
 
     public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        return VakPakUtil.getCapacity(upgrades);
+        return upgrades.level(VakPakSlotType.SPIDER);
     }
 
     public boolean mayAccept(@NotNull Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
