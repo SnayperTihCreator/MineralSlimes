@@ -109,6 +109,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
             if (!t.canCreateWith(upgrades)) continue;
             if (hasReceiverFor(t)) return true;
         }
+				if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) return true;
         return false;
     }
 
