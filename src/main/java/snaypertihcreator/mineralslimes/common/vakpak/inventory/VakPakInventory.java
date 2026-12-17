@@ -137,7 +137,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
         }
 
         VakPakSlot newSlot = createSlotFor(entity, upgrades);
-        return newSlst != null && putIntoReplaceable(newSlot);
+        return newSlot != null && putIntoReplaceable(newSlot);
     }
 
     @SuppressWarnings("unused")
