@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.common.math;
+package snaypertihcreator.mineralslimes.common;
 
 public final class ModUtil {
     public static double roundHalfUp(double x, int n) {

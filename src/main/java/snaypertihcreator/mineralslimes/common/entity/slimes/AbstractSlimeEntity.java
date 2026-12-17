@@ -4,7 +4,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -24,15 +23,12 @@ import snaypertihcreator.mineralslimes.common.entity.slime.*;
 import snaypertihcreator.mineralslimes.common.fance.CorralHelper;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.slime.LocomotionType;
-import snaypertihcreator.mineralslimes.common.slime.SlimeGenetics;
 import snaypertihcreator.mineralslimes.common.slime.SlimeType;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEntity {
@@ -42,21 +38,16 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
             SynchedEntityData.defineId(AbstractSlimeEntity.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer> DATA_LOCOMOTION =
             SynchedEntityData.defineId(AbstractSlimeEntity.class, EntityDataSerializers.INT);
-    public static final EntityDataAccessor<String> DATA_PRIMARY =
-            SynchedEntityData.defineId(AbstractSlimeEntity.class, EntityDataSerializers.STRING);
-    public static final EntityDataAccessor<String> DATA_SECONDARY =
-            SynchedEntityData.defineId(AbstractSlimeEntity.class, EntityDataSerializers.STRING);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final SlimeVitals vitals = new SlimeVitals(this);
     private final SlimeFeeding feeding = new SlimeFeeding(this);
     private final SlimeAnimations animations = new SlimeAnimations(this);
 
-    private SlimeType primaryCache = null;
-    private SlimeType secondaryCache = null;
-    private boolean geneticsCached = false;
-
+    @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+    private Optional<SlimeType> typeCache;
     private int wallBounceCooldown = 0;
+
     private boolean inCorral = false;
     private int corralCheckCooldown = 0;
 
@@ -78,30 +69,17 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
             this.setLocomotion(this.slimeType().baseLocomotion());
     }
 
+    @SuppressWarnings("OptionalAssignedToNull")
+    public SlimeType slimeType() {
+        if (typeCache == null)
+            typeCache = ModSlimes.find(this.getType()).map(ModSlimes.Entry::slimeType);
+        return typeCache.orElseThrow();
+    }
+
     public SlimeVitals vitals() { return this.vitals; }
     public SlimeFeeding feeding() { return this.feeding; }
     public SlimeAnimations animations() { return this.animations; }
-
-    private void invalidateGeneticsCache() {
-        this.primaryCache = null;
-        this.secondaryCache = null;
-        this.geneticsCached = false;
-    }
-
-    private void ensureGeneticsCache() {
-        if (this.geneticsCached) return;
-
-        SlimeGenetics genetics = this.getGenetics();
-
-        this.primaryCache = ModSlimes.find(genetics.primary())
-                .map(ModSlimes.Entry::slimeType).orElseGet(ModSlimes.PINK::slimeType);
-
-        if (genetics.secondary() != null) {
-            this.secondaryCache = ModSlimes.find(genetics.secondary())
-                    .map(ModSlimes.Entry::slimeType).orElse(null);
-        } else this.secondaryCache = null;
-        this.geneticsCached = true;
-    }
+    public boolean isInCorral() { return this.inCorral; }
 
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
@@ -124,18 +102,12 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
         builder.define(DATA_STATE, SlimeVitals.SlimeState.NORMAL.ordinal());
         builder.define(DATA_SATURATION, 100);
         builder.define(DATA_LOCOMOTION, LocomotionType.BOUNCE.ordinal());
-
-        String initialPrimary = ModSlimes.find(this.getType())
-                .map(e -> e.type().getId().toString()).orElse("mineralslimes:pink");
-        builder.define(DATA_PRIMARY, initialPrimary);
-        builder.define(DATA_SECONDARY, "");
     }
 
     @Override
     public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_LOCOMOTION.equals(key) || DATA_PRIMARY.equals(key) || DATA_SECONDARY.equals(key)) {
-            this.invalidateGeneticsCache();
+        if (DATA_LOCOMOTION.equals(key)) {
             this.refreshDimensions();
         }
     }
@@ -158,9 +130,7 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
 
     @Override
     public boolean fireImmune() {
-        boolean primaryImmune = this.primaryType().fireImmune();
-        boolean secondaryImmune = this.secondaryType().map(SlimeType::fireImmune).orElse(false);
-        return primaryImmune || secondaryImmune;
+        return this.slimeType().fireImmune();
     }
 
     @Override
@@ -236,22 +206,16 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
     @Override
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (this.feeding.isEating()) this.feeding.abort();
+        if (this.feeding.isEating()) {
+            this.feeding.abort();
+        }
         this.vitals.save(tag);
-        tag.putString("PrimarySlime", this.entityData.get(DATA_PRIMARY));
-        tag.putString("SecondarySlime", this.entityData.get(DATA_SECONDARY));
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.vitals.load(tag);
-
-        if (tag.contains("PrimarySlime")) {
-            this.entityData.set(DATA_PRIMARY, tag.getString("PrimarySlime"));
-            this.entityData.set(DATA_SECONDARY, tag.getString("SecondarySlime"));
-        }
-        this.invalidateGeneticsCache();
         this.resetLocomotion();
     }
 
@@ -267,7 +231,6 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
         super.die(source);
     }
 
-    @SuppressWarnings("DataFlowIssue")
     public boolean canStackWith(AbstractSlimeEntity other) {
         if (other == this || !this.isAlive() || !other.isAlive()) return false;
         if (this.feeding().isEating() || other.feeding().isEating()) return false;
@@ -331,64 +294,10 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
         }
     }
 
-    public SlimeGenetics getGenetics() {
-        String primStr = this.entityData.get(DATA_PRIMARY);
-        String secStr = this.entityData.get(DATA_SECONDARY);
-
-        ResourceLocation prim = ResourceLocation.tryParse(primStr);
-        if (prim == null) prim = ModSlimes.PINK.type().getId();
-
-        ResourceLocation sec = secStr.isEmpty() ? null : ResourceLocation.tryParse(secStr);
-        return new SlimeGenetics(prim, sec);
-    }
-
-    public void setGenetics(@NotNull SlimeGenetics genetics) {
-        this.entityData.set(DATA_PRIMARY, genetics.primary().toString());
-        this.entityData.set(DATA_SECONDARY, genetics.secondary() != null ? genetics.secondary().toString() : "");
-        this.invalidateGeneticsCache();
-        this.refreshDimensions();
-    }
-
-    public boolean isLargo() {
-        return this.getGenetics().isLargo();
-    }
-
-    public SlimeType primaryType() {
-        this.ensureGeneticsCache();
-        return this.primaryCache;
-    }
-
-    public Optional<SlimeType> secondaryType() {
-        this.ensureGeneticsCache();
-        return Optional.ofNullable(this.secondaryCache);
-    }
-
-    public SlimeType slimeType() {
-        return primaryType();
-    }
-
-    public int getCombinedDietFlags() {
-        int flags = this.primaryType().dietFlags();
-        if (this.secondaryType().isPresent()) {
-            flags |= this.secondaryType().get().dietFlags();
-        }
-        return flags;
-    }
-
-    public List<SlimeType.Product> getAllProducts() {
-        List<SlimeType.Product> products = new ArrayList<>(this.primaryType().products());
-        this.secondaryType().ifPresent(sec -> products.addAll(sec.products()));
-        return products;
-    }
-
     @Override
     protected @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose pose) {
         EntityDimensions base = super.getDefaultDimensions(pose);
         LocomotionType current = this.getLocomotion();
-
-        if (this.isLargo()) {
-            base = base.scale(1.53F, 1.53F);
-        }
 
         if (current.isCrawler() || pose == Pose.CROUCHING)
             return base.scale(1.25F, 0.45F);

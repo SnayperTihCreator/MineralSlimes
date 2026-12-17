@@ -88,12 +88,12 @@ public class ModSlimes {
         return location == null ? Optional.empty() : find(location);
     }
 
-    public static final Entry<PinkSlimeEntity> PINK = register("pink", 1, 0xFFFF4D8D, PinkSlimeEntity::new, b -> b
+    public static final Entry<PinkSlimeEntity> PINK = register("pink", 1, 0xFFFFCCE7, PinkSlimeEntity::new, b -> b
             .diet(Diet.of(Diet.MEAT, Diet.FRUIT, Diet.VEGGIE))
             .products(new SlimeType.Product(ModItems.PINK_PLORT, 1))
     );
 
-    public static final Entry<QuantumSlimeEntity> QUANTUM = register("quantum", 2, 0xFFD4EE3E, QuantumSlimeEntity::new, b -> b
+    public static final Entry<QuantumSlimeEntity> QUANTUM = register("quantum", 2, 0xFFFFFFFF, QuantumSlimeEntity::new, b -> b
                     .diet(Diet.of(Diet.FRUIT))
                     .baseLocomotion(LocomotionType.QUANTUM)
                     .products(new SlimeType.Product(ModItems.QUANTUM_PLORT, 1))
@@ -102,22 +102,21 @@ public class ModSlimes {
             , false
     );
 
-    public static final Entry<RockySlimeEntity> ROCKY = register("rocky", 3, 0xFF4A82A6, RockySlimeEntity::new, b -> b
+    public static final Entry<RockySlimeEntity> ROCKY = register("rocky", 3, 0xFFCCCEFF, RockySlimeEntity::new, b -> b
             .diet(Diet.of(Diet.VEGGIE))
             .likeFood(() -> Items.BEETROOT)
             .products(new SlimeType.Product(ModItems.ROCKY_PLORT, 1))
             .addAbility(LocomotionType.ROLL)
     );
 
-    public static final Entry<TubbySlimeEntity> TUBBY = register("tubby", 4, 0xFFB0B8C2, TubbySlimeEntity::new, b -> b
+    public static final Entry<TubbySlimeEntity> TUBBY = register("tubby", 4, 0xFFFFFFFF, TubbySlimeEntity::new, b -> b
             .diet(Diet.of(Diet.MEAT))
             .products(new SlimeType.Product(ModItems.TUBBY_PLORT, 1))
             .addAbility(LocomotionType.STALK, LocomotionType.POUNCE)
-            .customMood("feral", "angry", "happy").usedUnionCustom()
-            .legacyRender(false)
+            .customNormalMood().usedUnionCustom()
     );
 
-    public static final Entry<PuddleSlimeEntity> PUDDLE = register("puddle", -1, 0xFF38B8E6, PuddleSlimeEntity::new, b -> b
+    public static final Entry<PuddleSlimeEntity> PUDDLE = register("puddle", -1, 0xFFFFFFFF, PuddleSlimeEntity::new, b -> b
             .diet(Diet.of(Diet.WATER))
             .baseLocomotion(LocomotionType.SLIDE)
             .products(new SlimeType.Product(ModItems.PUDDLE_PLORT, 1))

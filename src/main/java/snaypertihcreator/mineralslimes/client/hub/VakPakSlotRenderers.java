@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
-import snaypertihcreator.mineralslimes.common.math.ModUtil;
+import snaypertihcreator.mineralslimes.common.ModUtil;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;

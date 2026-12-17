@@ -40,8 +40,7 @@ public record SlimeType(
         float height,
         List<String> extraAnimations,
         Map<String, String> moods,
-        UnionFaceType isUseUnion,
-        boolean legacyRender
+        UnionFaceType isUseUnion
 ) {
     @SuppressWarnings("unused")
     public record Product(Supplier<? extends Item> item, int count) {
@@ -78,15 +77,6 @@ public record SlimeType(
         return this.moods.containsKey("all");
     }
 
-    public String getCustomMoods(){
-        return this.moods.get("all");
-    }
-
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    public boolean canFormLargo() {
-        return this.priority >= 0;
-    }
-
     @SuppressWarnings({"unused", "UnusedReturnValue"})
     public static final class Builder {
         private final ResourceLocation id;
@@ -116,7 +106,6 @@ public record SlimeType(
         private double attackDamage = 10.0;
         private float width = 1.0F;
         private float height = 1.0F;
-        private boolean legacyRender = true;
 
         private final Map<String, String> moods = new HashMap<>();
         private final Set<LocomotionType> abilities = EnumSet.noneOf(LocomotionType.class);
@@ -127,11 +116,6 @@ public record SlimeType(
             this.displayName = displayName;
             this.modelKey = modelKey;
             this.tint = tint;
-        }
-
-        public Builder legacyRender(boolean legacyRender) {
-            this.legacyRender = legacyRender;
-            return this;
         }
 
         public Builder customNormalMood(){
@@ -167,11 +151,6 @@ public record SlimeType(
 
         public Builder customMoodAll(){
             moods.put("all", "all");
-            return this;
-        }
-
-        public Builder customMoodAll(String name){
-            moods.put("all", name);
             return this;
         }
 
@@ -263,71 +242,7 @@ public record SlimeType(
                     maxSaturation, hungryThreshold, saturationTickRate,
                     eatSpeed, searchRadius, eatDurationTicks, eatGrabTick,
                     health, speed, attackDamage, width, height,
-                    extraAnimations, Collections.unmodifiableMap(moods), isUseUnion, legacyRender);
+                    extraAnimations, Collections.unmodifiableMap(moods), isUseUnion);
         }
-    }
-
-    public static @NotNull SlimeType createLargo(@NotNull SlimeType typeA, @NotNull SlimeType typeB) {
-        if (!typeA.canFormLargo() || !typeB.canFormLargo()) {
-            throw new IllegalArgumentException("Cannot create Largo: one of the slimes has priority -1 (Pure species only)!");
-        }
-
-        SlimeType dominant = typeA.priority() <= typeB.priority() ? typeA : typeB;
-        SlimeType secondary = (dominant == typeA) ? typeB : typeA;
-
-        ResourceLocation largoId = MineralSlimes.modLoc("largo_" + dominant.id().getPath() + "_" + secondary.id().getPath());
-
-        Set<LocomotionType> combinedAbilities = EnumSet.copyOf(dominant.abilities());
-        combinedAbilities.addAll(secondary.abilities());
-        combinedAbilities.add(dominant.baseLocomotion());
-        combinedAbilities.add(secondary.baseLocomotion());
-
-        List<Product> combinedProducts = new ArrayList<>(dominant.products());
-        combinedProducts.addAll(secondary.products());
-
-        List<Supplier<Item>> combinedFoods = new ArrayList<>(dominant.likeFoods());
-        combinedFoods.addAll(secondary.likeFoods());
-
-        boolean combinedFireImmune = dominant.fireImmune() || secondary.fireImmune();
-        boolean legacyRender = dominant.legacyRender() || secondary.legacyRender();
-        int combinedDiet = dominant.dietFlags() | secondary.dietFlags();
-        double maxHealth = Math.max(dominant.health(), secondary.health()) * 1.5;
-        double speed = (dominant.speed() + secondary.speed()) * 0.5 * 0.9;
-        double attackDamage = Math.max(dominant.attackDamage(), secondary.attackDamage()) * 1.25;
-
-        float largoWidth = dominant.width() * 1.53F;
-        float largoHeight = dominant.height() * 1.53F;
-
-        LocomotionType baseLoco = (dominant.baseLocomotion() != LocomotionType.BOUNCE) ? dominant.baseLocomotion() : secondary.baseLocomotion();
-
-        return new SlimeType(
-                largoId,
-                baseLoco,
-                Collections.unmodifiableSet(combinedAbilities),
-                combinedFireImmune,
-                dominant.priority(),
-                Component.translatable("entity." + MineralSlimes.MODID + ".largo", dominant.displayName(), secondary.displayName()),
-                combinedDiet,
-                dominant.tint(),
-                Collections.unmodifiableList(combinedFoods),
-                Collections.unmodifiableList(combinedProducts),
-                dominant.modelKey(),
-                Math.max(dominant.maxSaturation(), secondary.maxSaturation()),
-                Math.max(dominant.hungryThreshold(), secondary.hungryThreshold()),
-                Math.min(dominant.saturationTickRate(), secondary.saturationTickRate()),
-                Math.max(dominant.eatSpeed(), secondary.eatSpeed()),
-                Math.max(dominant.searchRadius(), secondary.searchRadius()),
-                dominant.eatDurationTicks(),
-                dominant.eatGrabTick(),
-                maxHealth,
-                speed,
-                attackDamage,
-                largoWidth,
-                largoHeight,
-                dominant.extraAnimations(),
-                dominant.moods(),
-                dominant.isUseUnion(),
-                legacyRender
-        );
     }
 }
