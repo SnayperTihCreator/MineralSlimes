@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
+import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,18 +38,24 @@ public final class VakPakUtil {
                 "CustomName", "CustomNameVisible", "Health", "Age", "InLove", "Owner", "Sitting",
                 "Invulnerable", "Team", "Passengers",
                 "Inventory", "Items", "ArmorItems", "HandItems", "ArmorDropChances", "HandDropChances",
-                "Xp", "Offers", "Gossips", "Size", "Attributes"
+                "Xp", "Offers", "Gossips", "Size", "active_effects"
         );
 
         private static final Set<String> TRANSIENT = Set.of(
                 "UUID", "Pos", "Motion", "Rotation", "OnGround", "FallDistance", "FallFlying",
                 "PortalCooldown", "Fire", "Air", "HurtTime", "HurtByTimestamp", "DeathTime",
-                "leash", "Leash", "Brain"
+                "leash", "Leash", "Brain", "attributes", "NeoForgeData", "neoforge:spawn_type"
         );
 
         public record Split(ResourceLocation typeId, CompoundTag template, CompoundTag unique, int templateHash) {}
 
         public static @NotNull Split split(@NotNull Entity entity){
+				    VakPakItem.removeBypassTag(entity);
+				    CompoundTag tag = new CompoundTag();
+				    entity.saveWithoutId(tag);
+				    tag.putString("id", EntityType.getKey(entity.getType()).toString());
+				    strip(tag);
+
             CompoundTag full = new CompoundTag();
             entity.saveWithoutId(full);
             full.putString("id", EntityType.getKey(entity.getType()).toString());

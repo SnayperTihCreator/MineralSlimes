@@ -36,7 +36,7 @@ public class ModRecipeProvider extends RecipeProvider {
         );
 	output.accept(
                 modLoc("vakpak_upgrade/strong_vacuuming2"),
-                new VakPakUpgradeRecipe(List.of(Ingredient.of(snaypertihcreator.mineralslimes.common.items.ModItems.QUANTUM_PLORT)), ModUpgradeTypes.STRONG_VACUUMING, 2, List.of(new VakPakUpgradeRecipe.UpgradeRequirement(ModUpgradeTypes.STRONG_VACUUMING, 1))),
+                new VakPakUpgradeRecipe(List.of(Ingredient.of(snaypertihcreator.mineralslimes.common.items.ModItems.QUANTUM_PLORT)), ModUpgradeTypes.STRONG_VACUUMING, 1, List.of(new VakPakUpgradeRecipe.UpgradeRequirement(ModUpgradeTypes.STRONG_VACUUMING, 1))),
                 null // без advancement
         );
 	output.accept(
@@ -44,5 +44,11 @@ public class ModRecipeProvider extends RecipeProvider {
                 new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.FERMENTED_SPIDER_EYE)), ModUpgradeTypes.SAFE_VACUUMING, 1, List.of(new VakPakUpgradeRecipe.UpgradeRequirement(ModUpgradeTypes.STRONG_VACUUMING, 1))),
                 null // без advancement
         );
+	output.accept(
+        modLoc("vakpak_upgrade/slot_stack"),
+        new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.CHEST)), ModUpgradeTypes.SLOT_STACK, 1, List.of()),
+        null
+);
+
     }
 }

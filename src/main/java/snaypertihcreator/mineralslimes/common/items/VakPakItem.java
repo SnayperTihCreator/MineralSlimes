@@ -277,7 +277,6 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 spawnPos = player.getEyePosition().add(look.scale(0.9)).add(right.scale(0.3)).add(up.scale(-0.25));
         Vec3 shootVec = look.scale(1.5);
-				LOGGER.info(String.valueOf(slot.shoot(level, player, spawnPos, shootVec)));
         if (slot.shoot(level, player, spawnPos, shootVec)) {
             AABB spawnBox = new AABB(spawnPos.x - 1.2, spawnPos.y - 1.2, spawnPos.z - 1.2, spawnPos.x + 1.2, spawnPos.y + 1.2, spawnPos.z + 1.2);
             for (Entity e : level.getEntities((Entity) null, spawnBox, ent -> ent != player && ent.tickCount <= 1))

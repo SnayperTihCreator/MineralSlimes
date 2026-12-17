@@ -97,8 +97,9 @@ public final class VakPakSlotSpider extends VakPakSlot {
     }
 
     public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        return upgrades.level(ModUpgradeTypes.SAFE_VACUUMING);
+				return VakPakUtil.getCapacity(upgrades);
     }
+
 
     public boolean mayAccept(@NotNull Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
         if (!getType().asEntity().canCreate(entity, upgrades)) return false;
@@ -141,24 +142,41 @@ public final class VakPakSlotSpider extends VakPakSlot {
 
     @Override
     public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-        if (groups.isEmpty()) return false;
-        int idx = groups.size() - 1;
-        VakPakUtil.EntityGroup group = groups.get(idx);
+    if (groups.isEmpty()) return false;
 
-        CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
-        Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
-            e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
-            e.setDeltaMovement(shootVec);
-            return e;
-        });
-        if (spawned == null) return false;
-
-//       return ((entity.getType().is(ModTags.Entities.VAKED) || (entity instanceof Slime entitySlime && (entityData.contains("Size") ? entitySlime.getSize() == (entityData.getInt("Size") + 1) : true))) && canStackWith(entity.getType()) && count() < MAX_COUNT);
-
-        return true;
+    int idx = groups.size() - 1;
+    VakPakUtil.EntityGroup group = groups.get(idx);
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+        return false;
     }
 
-    @Override public VakPakSlotType getType() { return VakPakSlotType.ENTITY; }
+    CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
+    Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
+        e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
+        e.setDeltaMovement(shootVec);
+        e.resetFallDistance();
+        e.hasImpulse = true;
+        e.hurtMarked = true;
+        return e;
+    });
+    if (spawned == null || !level.addFreshEntity(spawned)) return false;
+
+    group.pop();
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+    }
+    return true;
+}
+    @Override
+    public boolean canAcceptNewSlot(VakPakSlotType newType) {
+				return isEmpty() && newType == getType();
+    }
+
+
+    @Override public VakPakSlotType getType() { return VakPakSlotType.SPIDER; }
     @Override public boolean isEmpty() { return groups.isEmpty(); }
     @Override public boolean canBeReplaced() { return isEmpty(); }
 

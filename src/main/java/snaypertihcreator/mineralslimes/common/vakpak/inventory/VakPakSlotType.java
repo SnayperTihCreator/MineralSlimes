@@ -148,6 +148,6 @@ public final class VakPakSlotType {
     public static final VakPakSlotType SPIDER = register(
             modLoc("spider"), () -> VakPakSlotSpider.CODEC,
             VakPakSlotSpider.FACTORY, BLOCK_UNDEFINE,
-            VakPakSlotSpider::new
+            ModUpgradeTypes.SAFE_VACUUMING, VakPakSlotSpider::new
     );
 }
