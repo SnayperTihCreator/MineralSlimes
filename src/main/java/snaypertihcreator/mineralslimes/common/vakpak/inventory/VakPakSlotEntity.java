@@ -140,23 +140,35 @@ public final class VakPakSlotEntity extends VakPakSlot {
     }
 
     @Override
-    public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-        if (groups.isEmpty()) return false;
-        int idx = groups.size() - 1;
-        VakPakUtil.EntityGroup group = groups.get(idx);
+public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
+    if (groups.isEmpty()) return false;
 
-        CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
-        Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
-            e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
-            e.setDeltaMovement(shootVec);
-            return e;
-        });
-        if (spawned == null) return false;
-
-//       return ((entity.getType().is(ModTags.Entities.VAKED) || (entity instanceof Slime entitySlime && (entityData.contains("Size") ? entitySlime.getSize() == (entityData.getInt("Size") + 1) : true))) && canStackWith(entity.getType()) && count() < MAX_COUNT);
-
-        return true;
+    int idx = groups.size() - 1;
+    VakPakUtil.EntityGroup group = groups.get(idx);
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+        return false;
     }
+
+    CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
+    Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
+        e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
+        e.setDeltaMovement(shootVec);
+        e.resetFallDistance();
+        e.hasImpulse = true;
+        e.hurtMarked = true;
+        return e;
+    });
+    if (spawned == null || !level.addFreshEntity(spawned)) return false;
+
+    group.pop();
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+    }
+    return true;
+}
 
     @Override public VakPakSlotType getType() { return VakPakSlotType.ENTITY; }
     @Override public boolean isEmpty() { return groups.isEmpty(); }

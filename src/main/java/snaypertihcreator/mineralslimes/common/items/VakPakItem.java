@@ -59,6 +59,7 @@ import snaypertihcreator.mineralslimes.MineralSlimes;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static snaypertihcreator.mineralslimes.MineralSlimes.LOGGER;
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
 public final class VakPakItem extends Item implements GeoItem {
@@ -207,7 +208,9 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 eyePos = player.getEyePosition();
         for (Entity entity : findTargetsInCone(level, player)) {
+				    if (entity instanceof Spider) LOGGER.info("спидер омомом");
             if (!inventory.canVacuumEntity(entity, upgrades)) continue;
+						if (entity instanceof Spider) LOGGER.info("спидер омомом успех");
 				    MineralSlimes.LOGGER.info(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
             pullEntityTowardsPlayer(entity, eyePos);
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
@@ -274,7 +277,7 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 spawnPos = player.getEyePosition().add(look.scale(0.9)).add(right.scale(0.3)).add(up.scale(-0.25));
         Vec3 shootVec = look.scale(1.5);
-
+				LOGGER.info(String.valueOf(slot.shoot(level, player, spawnPos, shootVec)));
         if (slot.shoot(level, player, spawnPos, shootVec)) {
             AABB spawnBox = new AABB(spawnPos.x - 1.2, spawnPos.y - 1.2, spawnPos.z - 1.2, spawnPos.x + 1.2, spawnPos.y + 1.2, spawnPos.z + 1.2);
             for (Entity e : level.getEntities((Entity) null, spawnBox, ent -> ent != player && ent.tickCount <= 1))
