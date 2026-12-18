@@ -150,4 +150,9 @@ public final class VakPakSlotType {
             VakPakSlotSpider.FACTORY, BLOCK_UNDEFINE,
             ModUpgradeTypes.SAFE_VACUUMING, VakPakSlotSpider::new
     );
+    public static final VakPakSlotType EVERYENTITY = register(
+            modLoc("everyentity"), () -> VakPakSlotEveryEntity.CODEC,
+            VakPakSlotEveryEntity.FACTORY, BLOCK_UNDEFINE,
+            ModUpgradeTypes.STRONG_VACUUMING, VakPakSlotEveryEntity::new
+    );
 }

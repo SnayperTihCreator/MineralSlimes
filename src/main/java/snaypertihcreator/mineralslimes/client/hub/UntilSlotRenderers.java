@@ -24,6 +24,7 @@ public final class UntilSlotRenderers {
         register(VakPakSlotType.WATER, new VakPakSlotRenderers.Water());
         register(VakPakSlotType.EMPTY, new VakPakSlotRenderers.Empty());
 				register(VakPakSlotType.SPIDER, new VakPakSlotRenderers.Spider());
+				register(VakPakSlotType.EVERYENTITY, new VakPakSlotRenderers.EveryEnity());
     }
 
     public static void register(VakPakSlotType type, VakPakSlotRenderers.VakPakSlotRenderer renderer) {

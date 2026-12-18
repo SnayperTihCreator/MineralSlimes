@@ -18,7 +18,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Spider;
-import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
@@ -66,6 +65,8 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
 
             if (upgrades.has(ModUpgradeTypes.SAFE_VACUUMING))
                 capacities.put(VakPakSlotType.SPIDER, upgrades.level(ModUpgradeTypes.SAFE_VACUUMING));
+				    if (upgrades.level(ModUpgradeTypes.STRONG_VACUUMING)-1 > 0)
+                capacities.put(VakPakSlotType.EVERYENTITY, upgrades.level(ModUpgradeTypes.STRONG_VACUUMING) - 1 + upgrades.level(ModUpgradeTypes.EVERY_VACUUMING));
         }
 
         return type -> capacities.getOrDefault(type, 0);

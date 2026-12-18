@@ -49,6 +49,11 @@ public class ModRecipeProvider extends RecipeProvider {
         new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.CHEST)), ModUpgradeTypes.SLOT_STACK, 1, List.of()),
         null
 );
+  output.accept(
+        modLoc("vakpak_upgrade/every_vacuuming"),
+        new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.SHULKER_BOX)), ModUpgradeTypes.EVERY_VACUUMING, 1, List.of()),
+        null
+);
 
     }
 }
