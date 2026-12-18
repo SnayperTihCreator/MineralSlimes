@@ -7,8 +7,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -18,6 +20,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 
@@ -162,6 +165,9 @@ public final class VakPakSlotSpider extends VakPakSlot {
         return e;
     });
     if (spawned == null || !level.addFreshEntity(spawned)) return false;
+		if (spawned instanceof LivingEntity target) {
+				target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 20, 0, false, false, false));
+    }
 
     group.pop();
     if (group.isEmpty()) {

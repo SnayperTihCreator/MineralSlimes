@@ -105,8 +105,12 @@ public final class VakPakSlotRenderers {
                 }
             }
 
-            if (icon.isEmpty()) UntilSlotRenderers.FALLBACK.render(vakpak, slot, gfx, mc, x, y, size);
-            else gfx.renderItem(icon, x, y);
+						if (icon.isEmpty()) {
+    gfx.blit(VakPakHud.TEXTURE, x, y, 19, 61, size, size, VakPakHud.TEXTURE_SIZE, VakPakHud.TEXTURE_SIZE);
+} else {
+    gfx.renderItem(icon, x, y);
+}
+
         }
     }
 

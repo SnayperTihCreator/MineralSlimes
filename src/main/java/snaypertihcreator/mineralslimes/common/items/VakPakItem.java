@@ -32,6 +32,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
+import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
 import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
 import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
@@ -208,16 +209,13 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 eyePos = player.getEyePosition();
         for (Entity entity : findTargetsInCone(level, player)) {
-				    if (entity instanceof Spider) LOGGER.info("спидер омомом");
             if (!inventory.canVacuumEntity(entity, upgrades)) continue;
-						if (entity instanceof Spider) LOGGER.info("спидер омомом успех");
-				    MineralSlimes.LOGGER.info(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
             pullEntityTowardsPlayer(entity, eyePos);
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
-				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); continue;}
+				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             if (inventory.canVacuumEntity(entity, upgrades)) {
                 if (inventory.tryVacuumEntity(entity, upgrades)) changed = true;
             }

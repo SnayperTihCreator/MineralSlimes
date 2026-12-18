@@ -35,6 +35,7 @@ import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.recipes.ModRecipes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.datagen.*;
 import snaypertihcreator.mineralslimes.datagen.lang.ModEnLangProvider;
 import snaypertihcreator.mineralslimes.datagen.tags.ModBlockTagsProvider;
@@ -61,6 +62,7 @@ public class MineralSlimes {
         ModSlimes.SLIME_TYPE.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModRecipes.SERIALIZERS.register(modEventBus);
+				ModEffects.register(modEventBus);
         NeoForge.EVENT_BUS.register(this);
         modEventBus.addListener(this::gatherData);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);

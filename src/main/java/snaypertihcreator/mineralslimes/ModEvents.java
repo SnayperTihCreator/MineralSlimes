@@ -7,13 +7,16 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
 import snaypertihcreator.mineralslimes.common.blocks.PartHolderBlock;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 
 @EventBusSubscriber(modid = MineralSlimes.MODID)
 public class ModEvents {
@@ -55,4 +58,17 @@ public class ModEvents {
         if (!event.getItemStack().is(ModTags.Items.WRENCH)) return;
         event.setUseBlock(TriState.TRUE);
     }
+
+
+@SubscribeEvent
+public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
+    if (!(event.getEntity() instanceof ServerPlayer player)) return;
+    ItemStack crafted = event.getCrafting();
+    if (!(crafted.getItem() instanceof VakPakItem)) return;
+    if (!VakPakItem.UPGRADES.getOrDefault(crafted).has(ModUpgradeTypes.SAFE_VACUUMING)) return;
+
+    ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("safe_upgrade"));
+}
+
+
 }
