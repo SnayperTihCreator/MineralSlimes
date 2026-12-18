@@ -64,6 +64,7 @@ public class ModRuLangProvider extends CustomLangProvider {
                 case "loot_mul"     -> "Множитель добычи";
 								case "strong_vacuuming" -> "Сильный всос";
 								case "safe_vacuuming"   -> "Безопасный всос";
+								case "every_vacuuming"	-> "Всос любого";
 
                 default -> "Неизвестно";
             });

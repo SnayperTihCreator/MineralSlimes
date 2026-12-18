@@ -64,6 +64,7 @@ public class ModEnLangProvider extends CustomLangProvider {
                 case "loot_mul"     -> "Loot Multiplier";
 								case "strong_vacuuming" -> "Strong Vacuuming";
 								case "safe_vacuuming"		-> "Safe Vacuuming";
+								case "every_vacuuming"	-> "Every Vacuuming";
                 default -> "Unknown";
             });
         }
