@@ -1045,6 +1045,7 @@ public final class UntilSlotRenderers {
         register(VakPakSlotType.ENTITY, new VakPakSlotRenderers.Entity());
         register(VakPakSlotType.WATER, new VakPakSlotRenderers.Water());
         register(VakPakSlotType.EMPTY, new VakPakSlotRenderers.Empty());
+				register(VakPakSlotType.SPIDER, new VakPakSlotRenderers.Spider());
     }
 
     public static void register(VakPakSlotType type, VakPakSlotRenderers.VakPakSlotRenderer renderer) {
@@ -1297,8 +1298,12 @@ public final class VakPakSlotRenderers {
                 }
             }
 
-            if (icon.isEmpty()) UntilSlotRenderers.FALLBACK.render(vakpak, slot, gfx, mc, x, y, size);
-            else gfx.renderItem(icon, x, y);
+						if (icon.isEmpty()) {
+    gfx.blit(VakPakHud.TEXTURE, x, y, 19, 61, size, size, VakPakHud.TEXTURE_SIZE, VakPakHud.TEXTURE_SIZE);
+} else {
+    gfx.renderItem(icon, x, y);
+}
+
         }
     }
 
@@ -2532,6 +2537,30 @@ public class AnimatedTextureManager {
         for (AnimatedDirectTexture tex : REGISTRY.values()) tex.tick();
     }
 }
+===== FILE: src/main/java/snaypertihcreator/mineralslimes/common/advancement/ModAdvancement.java =====
+package snaypertihcreator.mineralslimes.common.advancement;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.advancements.AdvancementHolder;
+
+public final class ModAdvancement {
+				
+				public static void awardAdvancement(ServerPlayer player, ResourceLocation id) {
+    if (player.server == null) return;
+    AdvancementHolder holder = player.server.getAdvancements().get(id);
+    if (holder == null) return;
+
+    var progress = player.getAdvancements().getOrStartProgress(holder);
+    if (progress.isDone()) return;
+
+    for (String criterion : progress.getRemainingCriteria()) {
+        player.getAdvancements().award(holder, criterion);
+    }
+}
+
+}
+
 ===== FILE: src/main/java/snaypertihcreator/mineralslimes/common/blockentity/CorralBlockEntity.java =====
 package snaypertihcreator.mineralslimes.common.blockentity;
 
@@ -3884,6 +3913,76 @@ public class Config {
         return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemName));
     }
 }
+
+===== FILE: src/main/java/snaypertihcreator/mineralslimes/common/effect/DizzyEffect.java =====
+package snaypertihcreator.mineralslimes.common.effect;
+
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import org.jetbrains.annotations.NotNull;
+import snaypertihcreator.mineralslimes.MineralSlimes;
+
+public final class DizzyEffect extends MobEffect {
+    public DizzyEffect() {
+        super(MobEffectCategory.HARMFUL, 0x9B59B6);
+        addAttributeModifier(
+                Attributes.MOVEMENT_SPEED,
+                MineralSlimes.modLoc("dizzy_speed"),
+                -1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+        );
+        addAttributeModifier(
+                Attributes.ATTACK_DAMAGE,
+                MineralSlimes.modLoc("dizzy_damage"),
+                -1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+        );
+    }
+
+    @Override
+    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+        return true;
+    }
+
+    @Override
+    public boolean applyEffectTick(@NotNull LivingEntity entity, int amplifier) {
+        entity.resetFallDistance();
+        if (entity instanceof Mob mob && mob.getTarget() != null) {
+            mob.setTarget(null);
+        }
+        return true;
+    }
+}
+
+
+===== FILE: src/main/java/snaypertihcreator/mineralslimes/common/effect/ModEffects.java =====
+package snaypertihcreator.mineralslimes.common.effect;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.MobEffect;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import snaypertihcreator.mineralslimes.MineralSlimes;
+
+public final class ModEffects {
+    private ModEffects() {}
+
+    public static final DeferredRegister<MobEffect> MOB_EFFECTS =
+            DeferredRegister.create(Registries.MOB_EFFECT, MineralSlimes.MODID);
+
+    public static final DeferredHolder<MobEffect, DizzyEffect> DIZZY =
+            MOB_EFFECTS.register("dizzy", DizzyEffect::new);
+
+    public static void register(IEventBus modEventBus) {
+        MOB_EFFECTS.register(modEventBus);
+    }
+}
+
 
 ===== FILE: src/main/java/snaypertihcreator/mineralslimes/common/entity/goal/SlimeEatGoal.java =====
 package snaypertihcreator.mineralslimes.common.entity.goal;
@@ -7033,6 +7132,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -7052,6 +7152,8 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
+import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
 import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
@@ -7073,13 +7175,10 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
 import java.util.List;
-import java.util.function.Consumer;
 
-import static snaypertihcreator.mineralslimes.MineralSlimes.LOGGER;
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
 public final class VakPakItem extends Item implements GeoItem {
@@ -7228,16 +7327,14 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 eyePos = player.getEyePosition();
         for (Entity entity : findTargetsInCone(level, player)) {
-				    if (entity instanceof Spider) LOGGER.info("спидер омомом");
             if (!inventory.canVacuumEntity(entity, upgrades)) continue;
-						if (entity instanceof Spider) LOGGER.info("спидер омомом успех");
-				    MineralSlimes.LOGGER.info(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
             pullEntityTowardsPlayer(entity, eyePos);
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
+				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.DIZZY, 5, 0, false, false, false));;
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
-				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); continue;}
+				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             if (inventory.canVacuumEntity(entity, upgrades)) {
                 if (inventory.tryVacuumEntity(entity, upgrades)) changed = true;
             }
@@ -7297,7 +7394,6 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 spawnPos = player.getEyePosition().add(look.scale(0.9)).add(right.scale(0.3)).add(up.scale(-0.25));
         Vec3 shootVec = look.scale(1.5);
-				LOGGER.info(String.valueOf(slot.shoot(level, player, spawnPos, shootVec)));
         if (slot.shoot(level, player, spawnPos, shootVec)) {
             AABB spawnBox = new AABB(spawnPos.x - 1.2, spawnPos.y - 1.2, spawnPos.z - 1.2, spawnPos.x + 1.2, spawnPos.y + 1.2, spawnPos.z + 1.2);
             for (Entity e : level.getEntities((Entity) null, spawnBox, ent -> ent != player && ent.tickCount <= 1))
@@ -7909,6 +8005,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgradeType;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
@@ -7999,6 +8096,10 @@ public record VakPakUpgradeRecipe(
 
         VakPakUpgrades current = VakPakItem.UPGRADES.getOrDefault(vakpak);
         int currentLevel = current.level(upgrade);
+				
+				if (requirements.isEmpty() && currentLevel > 0 && upgrade.getType().equals(ModUpgradeTypes.STRONG_VACUUMING.getType())) {
+				    return false;
+				}
 
         if (levels != 1) return false;
 
@@ -8065,6 +8166,7 @@ public record VakPakUpgradeRecipe(
         return CraftingBookCategory.EQUIPMENT;
     }
 }
+
 ===== FILE: src/main/java/snaypertihcreator/mineralslimes/common/registries/ModRegistries.java =====
 package snaypertihcreator.mineralslimes.common.registries;
 
@@ -8654,6 +8756,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
             if (!t.canCreateWith(upgrades)) continue;
             if (hasReceiverFor(t)) return true;
         }
+				if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) return true;
         return false;
     }
 
@@ -8819,18 +8922,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import snaypertihcreator.mineralslimes.MineralSlimes;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 
 import java.util.ArrayList;
@@ -8973,6 +9077,9 @@ public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
         return e;
     });
     if (spawned == null || !level.addFreshEntity(spawned)) return false;
+    if (spawned instanceof LivingEntity target) {
+		target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 60, 0, false, false, false));
+} 
 
     group.pop();
     if (group.isEmpty()) {
@@ -9186,17 +9293,18 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import snaypertihcreator.mineralslimes.MineralSlimes;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 
@@ -9276,8 +9384,9 @@ public final class VakPakSlotSpider extends VakPakSlot {
     }
 
     public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        return upgrades.level(ModUpgradeTypes.SAFE_VACUUMING);
+				return VakPakUtil.getCapacity(upgrades);
     }
+
 
     public boolean mayAccept(@NotNull Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
         if (!getType().asEntity().canCreate(entity, upgrades)) return false;
@@ -9320,24 +9429,44 @@ public final class VakPakSlotSpider extends VakPakSlot {
 
     @Override
     public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-        if (groups.isEmpty()) return false;
-        int idx = groups.size() - 1;
-        VakPakUtil.EntityGroup group = groups.get(idx);
+    if (groups.isEmpty()) return false;
 
-        CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
-        Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
-            e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
-            e.setDeltaMovement(shootVec);
-            return e;
-        });
-        if (spawned == null) return false;
-
-//       return ((entity.getType().is(ModTags.Entities.VAKED) || (entity instanceof Slime entitySlime && (entityData.contains("Size") ? entitySlime.getSize() == (entityData.getInt("Size") + 1) : true))) && canStackWith(entity.getType()) && count() < MAX_COUNT);
-
-        return true;
+    int idx = groups.size() - 1;
+    VakPakUtil.EntityGroup group = groups.get(idx);
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+        return false;
     }
 
-    @Override public VakPakSlotType getType() { return VakPakSlotType.ENTITY; }
+    CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
+    Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
+        e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
+        e.setDeltaMovement(shootVec);
+        e.resetFallDistance();
+        e.hasImpulse = true;
+        e.hurtMarked = true;
+        return e;
+    });
+    if (spawned == null || !level.addFreshEntity(spawned)) return false;
+		if (spawned instanceof LivingEntity target) {
+				target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 60, 0, false, false, false));
+    }
+
+    group.pop();
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+    }
+    return true;
+}
+    @Override
+    public boolean canAcceptNewSlot(VakPakSlotType newType) {
+				return isEmpty() && newType == getType();
+    }
+
+
+    @Override public VakPakSlotType getType() { return VakPakSlotType.SPIDER; }
     @Override public boolean isEmpty() { return groups.isEmpty(); }
     @Override public boolean canBeReplaced() { return isEmpty(); }
 
@@ -9520,7 +9649,7 @@ public final class VakPakSlotType {
     public static final VakPakSlotType SPIDER = register(
             modLoc("spider"), () -> VakPakSlotSpider.CODEC,
             VakPakSlotSpider.FACTORY, BLOCK_UNDEFINE,
-            VakPakSlotSpider::new
+            ModUpgradeTypes.SAFE_VACUUMING, VakPakSlotSpider::new
     );
 }
 
@@ -9695,6 +9824,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
+import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9718,18 +9848,20 @@ public final class VakPakUtil {
                 "CustomName", "CustomNameVisible", "Health", "Age", "InLove", "Owner", "Sitting",
                 "Invulnerable", "Team", "Passengers",
                 "Inventory", "Items", "ArmorItems", "HandItems", "ArmorDropChances", "HandDropChances",
-                "Xp", "Offers", "Gossips", "Size", "Attributes"
+                "Xp", "Offers", "Gossips", "Size", "active_effects"
         );
 
         private static final Set<String> TRANSIENT = Set.of(
                 "UUID", "Pos", "Motion", "Rotation", "OnGround", "FallDistance", "FallFlying",
                 "PortalCooldown", "Fire", "Air", "HurtTime", "HurtByTimestamp", "DeathTime",
-                "leash", "Leash", "Brain"
+                "leash", "Leash", "Brain", "attributes", "NeoForgeData", "neoforge:spawn_type"
         );
 
         public record Split(ResourceLocation typeId, CompoundTag template, CompoundTag unique, int templateHash) {}
 
         public static @NotNull Split split(@NotNull Entity entity){
+				    VakPakItem.removeBypassTag(entity);
+
             CompoundTag full = new CompoundTag();
             entity.saveWithoutId(full);
             full.putString("id", EntityType.getKey(entity.getType()).toString());
@@ -10832,6 +10964,8 @@ public class ModEnLangProvider extends CustomLangProvider {
                 case "world_harvest" -> "World Harvest";
                 case "pulse_wave"   -> "Pulse Wave";
                 case "loot_mul"     -> "Loot Multiplier";
+								case "strong_vacuuming" -> "Strong Vacuuming";
+								case "safe_vacuuming"		-> "Safe Vacuuming";
                 default -> "Unknown";
             });
         }
@@ -10848,6 +10982,16 @@ public class ModEnLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Plorts");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Slimes");
         add(SlimeContextTag.LIKE_FOODS_NONE, "None");
+
+				add("effect.mineralslimes.dizzy", "Dizzy");
+
+				add("advancement.mineralslimes.root.title", "Mineral Slimes");
+				add("advancement.mineralslimes.root.description", "Your own ranch!");
+				add("advancement.mineralslimes.unsafe_spider.title", "Safety? Never heard of it");
+add("advancement.mineralslimes.unsafe_spider.description", "Kill spider with Vak-Pak while vacuuming it with 'Strong Vacuuming'");
+add("advancement.mineralslimes.safe_upgrade.title", "Safety? It's my middle name");
+add("advancement.mineralslimes.safe_upgrade.description", "Install the safe vacuuming upgrade on the Vak-Pak");
+
     }
 }
 
@@ -10916,6 +11060,9 @@ public class ModRuLangProvider extends CustomLangProvider {
                 case "world_harvest" -> "Сбор в мире";
                 case "pulse_wave"   -> "Импульсная волна";
                 case "loot_mul"     -> "Множитель добычи";
+								case "strong_vacuuming" -> "Сильный всос";
+								case "safe_vacuuming"   -> "Безопасный всос";
+
                 default -> "Неизвестно";
             });
         }
@@ -10932,6 +11079,16 @@ public class ModRuLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Плорты");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Слаймы");
         add(SlimeContextTag.LIKE_FOODS_NONE, "Нет");
+
+				add("effect.mineralslimes.dizzy", "Головокружение");
+
+				add("advancement.mineralslimes.root.title", "Mineral Slimes");
+				add("advancement.mineralslimes.root.description", "Твоё собственное ранчо!");
+				add("advancement.mineralslimes.unsafe_spider.title", "Техника безопасности? Не слышал");
+				add("advancement.mineralslimes.unsafe_spider.description", "Убейте паука Вак-Паком с 'Сильным Всосом'");
+				add("advancement.mineralslimes.safe_upgrade.title", "Техника безопаности? Это моё второе имя!");
+				add("advancement.mineralslimes.safe_upgrade.description", "Установите безопасное улучшение на Вак-Пак");
+
 
     }
 }
@@ -11081,7 +11238,7 @@ public class ModRecipeProvider extends RecipeProvider {
         );
 	output.accept(
                 modLoc("vakpak_upgrade/strong_vacuuming2"),
-                new VakPakUpgradeRecipe(List.of(Ingredient.of(snaypertihcreator.mineralslimes.common.items.ModItems.QUANTUM_PLORT)), ModUpgradeTypes.STRONG_VACUUMING, 2, List.of(new VakPakUpgradeRecipe.UpgradeRequirement(ModUpgradeTypes.STRONG_VACUUMING, 1))),
+                new VakPakUpgradeRecipe(List.of(Ingredient.of(snaypertihcreator.mineralslimes.common.items.ModItems.QUANTUM_PLORT)), ModUpgradeTypes.STRONG_VACUUMING, 1, List.of(new VakPakUpgradeRecipe.UpgradeRequirement(ModUpgradeTypes.STRONG_VACUUMING, 1))),
                 null // без advancement
         );
 	output.accept(
@@ -11089,6 +11246,12 @@ public class ModRecipeProvider extends RecipeProvider {
                 new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.FERMENTED_SPIDER_EYE)), ModUpgradeTypes.SAFE_VACUUMING, 1, List.of(new VakPakUpgradeRecipe.UpgradeRequirement(ModUpgradeTypes.STRONG_VACUUMING, 1))),
                 null // без advancement
         );
+	output.accept(
+        modLoc("vakpak_upgrade/slot_stack"),
+        new VakPakUpgradeRecipe(List.of(Ingredient.of(Items.CHEST)), ModUpgradeTypes.SLOT_STACK, 1, List.of()),
+        null
+);
+
     }
 }
 
@@ -11285,6 +11448,7 @@ import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.recipes.ModRecipes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.datagen.*;
 import snaypertihcreator.mineralslimes.datagen.lang.ModEnLangProvider;
 import snaypertihcreator.mineralslimes.datagen.tags.ModBlockTagsProvider;
@@ -11311,6 +11475,7 @@ public class MineralSlimes {
         ModSlimes.SLIME_TYPE.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModRecipes.SERIALIZERS.register(modEventBus);
+				ModEffects.register(modEventBus);
         NeoForge.EVENT_BUS.register(this);
         modEventBus.addListener(this::gatherData);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -11450,13 +11615,16 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
 import snaypertihcreator.mineralslimes.common.blocks.PartHolderBlock;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 
 @EventBusSubscriber(modid = MineralSlimes.MODID)
 public class ModEvents {
@@ -11498,4 +11666,17 @@ public class ModEvents {
         if (!event.getItemStack().is(ModTags.Items.WRENCH)) return;
         event.setUseBlock(TriState.TRUE);
     }
+
+
+@SubscribeEvent
+public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
+    if (!(event.getEntity() instanceof ServerPlayer player)) return;
+    ItemStack crafted = event.getCrafting();
+    if (!(crafted.getItem() instanceof VakPakItem)) return;
+    if (!VakPakItem.UPGRADES.getOrDefault(crafted).has(ModUpgradeTypes.SAFE_VACUUMING)) return;
+
+    ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("safe_upgrade"));
+}
+
+
 }

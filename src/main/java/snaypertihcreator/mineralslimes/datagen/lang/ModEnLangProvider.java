@@ -62,6 +62,8 @@ public class ModEnLangProvider extends CustomLangProvider {
                 case "world_harvest" -> "World Harvest";
                 case "pulse_wave"   -> "Pulse Wave";
                 case "loot_mul"     -> "Loot Multiplier";
+								case "strong_vacuuming" -> "Strong Vacuuming";
+								case "safe_vacuuming"		-> "Safe Vacuuming";
                 default -> "Unknown";
             });
         }
@@ -78,5 +80,15 @@ public class ModEnLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Plorts");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Slimes");
         add(SlimeContextTag.LIKE_FOODS_NONE, "None");
+
+				add("effect.mineralslimes.dizzy", "Dizzy");
+
+				add("advancement.mineralslimes.root.title", "Mineral Slimes");
+				add("advancement.mineralslimes.root.description", "Your own ranch!");
+				add("advancement.mineralslimes.unsafe_spider.title", "Safety? Never heard of it");
+add("advancement.mineralslimes.unsafe_spider.description", "Kill spider with Vak-Pak while vacuuming it with 'Strong Vacuuming'");
+add("advancement.mineralslimes.safe_upgrade.title", "Safety? It's my middle name");
+add("advancement.mineralslimes.safe_upgrade.description", "Install the safe vacuuming upgrade on the Vak-Pak");
+
     }
 }

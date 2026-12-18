@@ -51,10 +51,6 @@ public final class VakPakUtil {
 
         public static @NotNull Split split(@NotNull Entity entity){
 				    VakPakItem.removeBypassTag(entity);
-				    CompoundTag tag = new CompoundTag();
-				    entity.saveWithoutId(tag);
-				    tag.putString("id", EntityType.getKey(entity.getType()).toString());
-				    strip(tag);
 
             CompoundTag full = new CompoundTag();
             entity.saveWithoutId(full);

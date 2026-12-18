@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -33,6 +34,7 @@ import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
 import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
@@ -54,13 +56,10 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
 import java.util.List;
-import java.util.function.Consumer;
 
-import static snaypertihcreator.mineralslimes.MineralSlimes.LOGGER;
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
 public final class VakPakItem extends Item implements GeoItem {
@@ -184,6 +183,10 @@ public final class VakPakItem extends Item implements GeoItem {
 
     @Override
     public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slotId, boolean isSelected) {
+
+				if (!level.isClientSide() && level.getGameTime() % 20 == 0 && entity instanceof ServerPlayer serverPlayer && UPGRADES.getOrDefault(stack).has(ModUpgradeTypes.SAFE_VACUUMING)) ModAdvancement.awardAdvancement(serverPlayer, modLoc("safe_spider"));
+
+
         VakPakState vps = STATE.getOrDefault(stack);
         if (vps != VakPakState.NORMAL && vps != VakPakState.USED) {
             long tick = STATE_TICK.getOrDefault(stack);
@@ -214,6 +217,7 @@ public final class VakPakItem extends Item implements GeoItem {
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
+				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.DIZZY, 5, 0, false, false, false));;
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
 				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             if (inventory.canVacuumEntity(entity, upgrades)) {

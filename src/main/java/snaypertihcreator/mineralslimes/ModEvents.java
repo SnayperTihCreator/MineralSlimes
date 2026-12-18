@@ -60,15 +60,7 @@ public class ModEvents {
     }
 
 
-@SubscribeEvent
-public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
-    if (!(event.getEntity() instanceof ServerPlayer player)) return;
-    ItemStack crafted = event.getCrafting();
-    if (!(crafted.getItem() instanceof VakPakItem)) return;
-    if (!VakPakItem.UPGRADES.getOrDefault(crafted).has(ModUpgradeTypes.SAFE_VACUUMING)) return;
 
-    ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("safe_upgrade"));
-}
 
 
 }

@@ -15,11 +15,9 @@ import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import snaypertihcreator.mineralslimes.MineralSlimes;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
@@ -166,7 +164,7 @@ public final class VakPakSlotSpider extends VakPakSlot {
     });
     if (spawned == null || !level.addFreshEntity(spawned)) return false;
 		if (spawned instanceof LivingEntity target) {
-				target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 20, 0, false, false, false));
+				target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 60, 0, false, false, false));
     }
 
     group.pop();

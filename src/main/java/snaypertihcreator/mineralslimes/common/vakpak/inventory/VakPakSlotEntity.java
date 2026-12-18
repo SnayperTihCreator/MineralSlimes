@@ -7,18 +7,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import snaypertihcreator.mineralslimes.MineralSlimes;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 
 import java.util.ArrayList;
@@ -161,6 +162,9 @@ public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
         return e;
     });
     if (spawned == null || !level.addFreshEntity(spawned)) return false;
+    if (spawned instanceof LivingEntity target) {
+		target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 60, 0, false, false, false));
+} 
 
     group.pop();
     if (group.isEmpty()) {
