@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,7 +34,7 @@ public abstract class GuidebookLevelRendererMixin {
     }
 
     @Inject(method = "handleEntity", at = @At(value = "INVOKE", target = mineralSlimes$SCALE_BEFORE_RENDER))
-    private <E extends Entity> void mineralslimes$scaleBeforeRender(GuidebookLevel level, PoseStack poseStack, E entity, MultiBufferSource buffers, float partialTicks, CallbackInfo ci) {
+    private <E extends Entity> void mineralslimes$scaleBeforeRender(GuidebookLevel level, PoseStack poseStack, @NotNull E entity, MultiBufferSource buffers, float partialTicks, CallbackInfo ci) {
         float scale = entity.getPersistentData().getFloat(GUIDE_SCALE);
 
         if (scale > 0.0F && scale != 1.0F) {
@@ -44,11 +45,8 @@ public abstract class GuidebookLevelRendererMixin {
     }
 
     @Inject(method = "handleEntity", at = @At(value = "INVOKE", target = mineralSlimes$SCALE_AFTER_RENDER, shift = At.Shift.AFTER))
-    private <E extends Entity> void mineralslimes$scaleAfterRender(GuidebookLevel level, PoseStack poseStack, E entity, MultiBufferSource buffers, float partialTicks, CallbackInfo ci) {
+    private <E extends Entity> void mineralslimes$scaleAfterRender(GuidebookLevel level, PoseStack poseStack, @NotNull E entity, MultiBufferSource buffers, float partialTicks, CallbackInfo ci) {
         float scale = entity.getPersistentData().getFloat(GUIDE_SCALE);
-
-        if (scale != 0.0F && scale != 1.0F) {
-            poseStack.popPose();
-        }
+        if (scale != 0.0F && scale != 1.0F) poseStack.popPose();
     }
 }

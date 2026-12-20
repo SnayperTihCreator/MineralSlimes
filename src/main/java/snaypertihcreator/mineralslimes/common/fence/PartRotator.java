@@ -1,7 +1,8 @@
-package snaypertihcreator.mineralslimes.common.fance;
+package snaypertihcreator.mineralslimes.common.fence;
 
 import net.minecraft.world.entity.player.Player;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
+import snaypertihcreator.mineralslimes.common.fence.helpers.FPartGeo;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -11,7 +12,7 @@ public final class PartRotator {
     private PartRotator() {}
 
     private static final long TIMEOUT_TICKS = 60;
-    public static final float GRAB_TOLERANCE = FencePart.STEP * 1.5F;
+    public static final float GRAB_TOLERANCE = FPartGeo.STEP * 1.5F;
     private static final Map<UUID, Drag> DRAGS = new HashMap<>();
 
 
@@ -38,7 +39,7 @@ public final class PartRotator {
         }
 
         DRAGS.put(player.getUUID(), new Drag(host, d.part, now));
-        host.rotatePart(d.part, FencePart.snap(hitAngle, FencePart.STEP));
+        host.rotatePart(d.part, FPartGeo.snap(hitAngle, FPartGeo.STEP));
         return true;
     }
 

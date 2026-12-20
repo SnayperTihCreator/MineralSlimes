@@ -2,8 +2,6 @@ package snaypertihcreator.mineralslimes.common.items;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -12,7 +10,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -27,7 +24,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
@@ -37,10 +33,7 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakInventory;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.IVakPakVacuumReactableBE;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.IVakPakVacuumReactableBlock;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakBlockVacuumRegistry;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.*;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -52,7 +45,6 @@ import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
@@ -207,9 +199,9 @@ public final class VakPakItem extends Item implements GeoItem {
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
-
-            if (inventory.canVacuumEntity(entity, upgrades)) {
-                if (inventory.tryVacuumEntity(entity, upgrades)) changed = true;
+            var ctx = new EntityVacuumContext(player, level, entity, upgrades);
+            if (inventory.canVacuumEntity(ctx)) {
+                if (inventory.tryVacuumEntity(ctx)) changed = true;
             }
         }
 
@@ -224,23 +216,24 @@ public final class VakPakItem extends Item implements GeoItem {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
 
-        VakPakVacuumContext ctx = new VakPakVacuumContext(player, level, pos, state, upgrades, hit.getLocation());
+        BlockVacuumContext ctx = new BlockVacuumContext(player, level, pos, state, upgrades, hit.getLocation());
 
-        if (state.getBlock() instanceof IVakPakVacuumReactableBlock rb) {
+        if (state.getBlock() instanceof VPVacuumContext.IVPVacuumReactableBlock rb){
             rb.onVakPakVacuum(ctx);
             if (ctx.isConsumed()) return true;
         }
-        if (level.getBlockEntity(pos) instanceof IVakPakVacuumReactableBE rbe) {
-            rbe.onVakPakVacuum(ctx);
-            if (ctx.isConsumed()) return true;
-        }
-        var h = VakPakBlockVacuumRegistry.get(state.getBlock());
-        if (h != null) {
-            h.onVacuum(ctx);
+        if (level.getBlockEntity(pos) instanceof VPVacuumContext.IVPVacuumReactableBlock rb){
+            rb.onVakPakVacuum(ctx);
             if (ctx.isConsumed()) return true;
         }
 
-        return inventory.tryVacuumBlock(ctx, upgrades);
+        var h = VakPakBlockVacuumRegistry.get(state.getBlock());
+        if (h != null) {
+            h.onVakPakVacuum(ctx);
+            if (ctx.isConsumed()) return true;
+        }
+
+        return inventory.tryVacuumBlock(ctx);
     }
 
     public static void shoot(@NotNull Player player, ItemStack stack) {

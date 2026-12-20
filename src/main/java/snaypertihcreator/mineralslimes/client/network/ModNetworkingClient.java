@@ -1,6 +1,5 @@
-package snaypertihcreator.mineralslimes.common.network;
+package snaypertihcreator.mineralslimes.client.network;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -10,13 +9,15 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
+import snaypertihcreator.mineralslimes.common.network.VakPakPayload;
 
 @EventBusSubscriber(modid = MineralSlimes.MODID, value = Dist.CLIENT)
 public class ModNetworkingClient {
-    private static boolean vaccumActive = false;
+    private static boolean vacuumActive = false;
     private static int shootCooldown = 0;
 
     @SubscribeEvent
@@ -31,7 +32,7 @@ public class ModNetworkingClient {
     }
 
     @SubscribeEvent
-    public static void onUseKey(InputEvent.InteractionKeyMappingTriggered event) {
+    public static void onUseKey(InputEvent.@NotNull InteractionKeyMappingTriggered event) {
         if (!event.isUseItem()) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -66,19 +67,19 @@ public class ModNetworkingClient {
             VakPakItem.STATE_TICK.set(stack, player.level().getGameTime());
         }
 
-        if (rmb && !vaccumActive) {
-            vaccumActive = true;
+        if (rmb && !vacuumActive) {
+            vacuumActive = true;
             PacketDistributor.sendToServer(new VakPakPayload.Vacuum(true));
             VakPakItem.STATE.set(stack, VakPakItem.VakPakState.USED);
             VakPakItem.STATE_TICK.set(stack, player.level().getGameTime());
-        } else if (!rmb && vaccumActive) {
+        } else if (!rmb && vacuumActive) {
             stopVacuum();
         }
     }
 
     private static void stopVacuum() {
-        if (vaccumActive) {
-            vaccumActive = false;
+        if (vacuumActive) {
+            vacuumActive = false;
             PacketDistributor.sendToServer(new VakPakPayload.Vacuum(false));
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.player.getMainHandItem().getItem() instanceof VakPakItem)

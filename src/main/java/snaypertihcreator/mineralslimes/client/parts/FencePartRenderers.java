@@ -11,8 +11,8 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.client.models.FenceModelRegister;
 import snaypertihcreator.mineralslimes.client.models.PartModel;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.FencePartType;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.FencePartType;
 
 import java.util.HashMap;
 import java.util.Map;

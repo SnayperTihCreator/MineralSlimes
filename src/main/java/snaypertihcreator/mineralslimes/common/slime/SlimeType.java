@@ -40,7 +40,7 @@ public record SlimeType(
         float height,
         List<String> extraAnimations,
         Map<String, String> moods,
-        UnionFaceType isUseUnion,
+        UnionFaceType unionFaceType,
         boolean legacyRender
 ) {
     @SuppressWarnings("unused")
@@ -78,8 +78,8 @@ public record SlimeType(
         return this.moods.containsKey("all");
     }
 
-    public String getCustomMoods(){
-        return this.moods.get("all");
+    public @NotNull Optional<String> getCustomMoods(){
+        return Optional.ofNullable(this.moods.get("all"));
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
@@ -277,7 +277,8 @@ public record SlimeType(
 
         ResourceLocation largoId = MineralSlimes.modLoc("largo_" + dominant.id().getPath() + "_" + secondary.id().getPath());
 
-        Set<LocomotionType> combinedAbilities = EnumSet.copyOf(dominant.abilities());
+        Set<LocomotionType> combinedAbilities = EnumSet.noneOf(LocomotionType.class);
+        combinedAbilities.addAll(dominant.abilities());
         combinedAbilities.addAll(secondary.abilities());
         combinedAbilities.add(dominant.baseLocomotion());
         combinedAbilities.add(secondary.baseLocomotion());
@@ -326,7 +327,7 @@ public record SlimeType(
                 largoHeight,
                 dominant.extraAnimations(),
                 dominant.moods(),
-                dominant.isUseUnion(),
+                dominant.unionFaceType(),
                 legacyRender
         );
     }

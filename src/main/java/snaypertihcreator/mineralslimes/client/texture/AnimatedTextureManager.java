@@ -1,30 +1,34 @@
+
 package snaypertihcreator.mineralslimes.client.texture;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import org.jetbrains.annotations.NotNull;
-import org.slf4j.Logger;
+import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.MineralSlimes;
+import snaypertihcreator.mineralslimes.common.slime.SlimeType;
 
-import java.io.IOException;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(value = Dist.CLIENT, modid = MineralSlimes.MODID)
-public class AnimatedTextureManager {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Map<ResourceLocation, AnimatedDirectTexture> REGISTRY = new ConcurrentHashMap<>();
+public final class AnimatedTextureManager {
 
-    public static void register(ResourceLocation location) {
+    private static final Map<ResourceLocation, AnimatedDirectTexture> REGISTRY = new HashMap<>();
+    private static final Map<String, AnimatedTextureBlender> BLENDERS = new HashMap<>();
+
+    private AnimatedTextureManager() {
+    }
+
+    public static void register(@NotNull ResourceLocation location) {
         if (REGISTRY.containsKey(location)) return;
+
         AnimatedDirectTexture tex = new AnimatedDirectTexture(location);
+
         Minecraft.getInstance().getTextureManager().register(location, tex);
         REGISTRY.put(location, tex);
     }
@@ -33,20 +37,41 @@ public class AnimatedTextureManager {
         for (ResourceLocation loc : locations) register(loc);
     }
 
-    public static void onRegisterReload(@NotNull RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) rm -> {
-            for (Map.Entry<ResourceLocation, AnimatedDirectTexture> e : REGISTRY.entrySet()) {
-                try {
-                    e.getValue().load(rm);
-                } catch (IOException ex) {
-                    LOGGER.warn("Failed to reload animated texture {}, keeping last version", e.getKey(), ex);
-                }
-            }
-        });
+    @Nullable
+    public static AnimatedDirectTexture getTexture(@NotNull ResourceLocation location) {
+        return REGISTRY.get(location);
     }
 
+    public static @NotNull ResourceLocation getOrCreateBlendedTexture(@NotNull SlimeType dominant, @NotNull SlimeType recessive) {
+        String key = "largo_" + dominant.id().getPath() + "_" + recessive.id().getPath();
+
+        ResourceLocation location = MineralSlimes.modLoc("dynamic_texture/" + key);
+
+        AnimatedTextureBlender blender = BLENDERS.computeIfAbsent(key, k -> {
+            ResourceLocation dominantLoc = SlimeTextureBlender.getTextureLocation(dominant);
+            ResourceLocation recessiveLoc = SlimeTextureBlender.getTextureLocation(recessive);
+
+            register(dominantLoc);
+            register(recessiveLoc);
+
+            AnimatedDirectTexture dominantTexture = getTexture(dominantLoc);
+            AnimatedDirectTexture recessiveTexture = getTexture(recessiveLoc);
+
+            if (dominantTexture == null || recessiveTexture == null)
+                throw new IllegalStateException("Failed to register source textures for " + key);
+
+            return new AnimatedTextureBlender(location, dominantTexture, recessiveTexture);
+        });
+
+        blender.update();
+
+        return blender.getTextureLocation();
+    }
+
+
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(@NotNull ClientTickEvent.Post event) {
         for (AnimatedDirectTexture tex : REGISTRY.values()) tex.tick();
+        for (AnimatedTextureBlender blender : BLENDERS.values()) blender.update();
     }
 }

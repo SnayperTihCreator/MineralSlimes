@@ -1,11 +1,9 @@
-package snaypertihcreator.mineralslimes.common.holders;
+package snaypertihcreator.mineralslimes.common.fence;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.FencePartType;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 
 

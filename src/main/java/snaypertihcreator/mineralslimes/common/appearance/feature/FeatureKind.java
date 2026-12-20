@@ -11,6 +11,8 @@ public enum FeatureKind implements StringRepresentable {
     SPIKES("spikes", "cover", MergePolicy.KEEP_BOTH),
     CRYSTALS("crystals", "cover", MergePolicy.KEEP_BOTH);
 
+    public enum MergePolicy { KEEP_FIRST, KEEP_SECOND, KEEP_BOTH, REPLACE }
+
     private final String name;
     private final String defaultTargetBone;
     private final MergePolicy policy;
@@ -25,4 +27,6 @@ public enum FeatureKind implements StringRepresentable {
     public @NotNull String getSerializedName() { return this.name; }
     public String getDefaultTargetBone() { return this.defaultTargetBone; }
     public MergePolicy getPolicy() { return this.policy; }
+
+
 }

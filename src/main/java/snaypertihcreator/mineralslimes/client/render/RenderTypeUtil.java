@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.client;
+package snaypertihcreator.mineralslimes.client.render;
 
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.RenderType;
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 
-public final class RenderUtil {
+public final class RenderTypeUtil {
     private static final Class<?> COMPOSITE_RT_CLASS;
     private static final Class<?> COMPOSITE_STATE_CLASS;
     private static final Field STATE_FIELD;

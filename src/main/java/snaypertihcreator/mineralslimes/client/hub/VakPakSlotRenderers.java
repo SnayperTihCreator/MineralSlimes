@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
-import snaypertihcreator.mineralslimes.common.math.ModUtil;
+import snaypertihcreator.mineralslimes.common.math.MathUtil;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
@@ -77,7 +77,7 @@ public final class VakPakSlotRenderers {
                 }
             }
 
-            if (icon.isEmpty()) UntilSlotRenderers.FALLBACK.render(vakpak, slot, gfx, mc, x, y, size);
+            if (icon.isEmpty()) UtilitySlotRenderers.FALLBACK.render(vakpak, slot, gfx, mc, x, y, size);
             else gfx.renderItem(icon, x, y);
         }
     }
@@ -120,7 +120,7 @@ public final class VakPakSlotRenderers {
             if (count < 1000)
                 renderCount(count, "", gfx, mc, x, y, size, true);
             else
-                renderCount(ModUtil.roundHalfUp(count/1000.0, 1), "B", gfx, mc, x, y, size, true);
+                renderCount(MathUtil.roundHalfUp(count/1000.0, 1), "B", gfx, mc, x, y, size, true);
         }
     }
 }

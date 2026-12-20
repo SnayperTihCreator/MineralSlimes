@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.client;
+package snaypertihcreator.mineralslimes.client.render;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.PoseStack;

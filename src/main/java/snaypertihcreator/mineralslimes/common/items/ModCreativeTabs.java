@@ -34,10 +34,11 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.TOOL);
 
                 for (var holder : ModItems.ITEMS.getEntries()) {
-                    if (holder.get() == ModBlocks.CORRAL.asItem()) continue;
-                    if (holder.get().components().has(DataComponents.FOOD)) output.accept(holder.get());
-                    if (holder.get() instanceof BlockItem item) output.accept(item);
-                    if (holder.get() instanceof CorralPartItem<?> item) output.accept(item);
+                    var item = holder.get();
+
+                    if (item == ModBlocks.CORRAL.asItem()) continue;
+                    if (item.components().has(DataComponents.FOOD)) output.accept(item);
+                    if (item instanceof BlockItem || item instanceof CorralPartItem<?>) output.accept(item);
                 }
             }).build());
 }

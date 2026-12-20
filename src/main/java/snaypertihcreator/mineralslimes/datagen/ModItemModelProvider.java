@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
-import snaypertihcreator.mineralslimes.common.fance.ModPartTypes;
+import snaypertihcreator.mineralslimes.common.fence.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.datagen.extra.ExtraItemModelProvider;
 

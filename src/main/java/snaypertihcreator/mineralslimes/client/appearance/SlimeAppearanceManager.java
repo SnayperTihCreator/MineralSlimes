@@ -8,8 +8,9 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.client.models.GeoModelStitcher;
+import snaypertihcreator.mineralslimes.client.texture.AnimatedTextureManager;
+import snaypertihcreator.mineralslimes.client.texture.SlimeTextureBlender;
 import snaypertihcreator.mineralslimes.common.appearance.feature.FeatureKind;
-import snaypertihcreator.mineralslimes.common.appearance.feature.MergePolicy;
 import snaypertihcreator.mineralslimes.common.appearance.feature.SlimeFeature;
 import snaypertihcreator.mineralslimes.common.appearance.feature.SlimeFeatureRegistry;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
@@ -98,7 +99,7 @@ public final class SlimeAppearanceManager {
         Map<String, BoneFeatureData> overrides = new HashMap<>();
         for (SlimeFeature feature : activeFeatures) {
             BoneFeatureData data = new BoneFeatureData(feature.texture(), feature.translucent(), feature.tinted());
-            for (String boneName : feature.bonesName()) {
+            for (String boneName : feature.boneNames()) {
                 overrides.put(boneName, data);
             }
         }
@@ -108,19 +109,16 @@ public final class SlimeAppearanceManager {
                 : dominant.id().getPath();
         DiskModelCache.saveModelAsync(stitched, modelName);
 
-        ResourceLocation bodyTex = isLargo
-                ? SlimeTextureBlender.getOrCreateBlendedTexture(dominant, recessive)
+        ResourceLocation bodyTex = isLargo ? AnimatedTextureManager.getOrCreateBlendedTexture(dominant, recessive)
                 : SlimeTextureBlender.getTextureLocation(dominant);
         int bodyTint = dominant.tint();
 
         return new ResolvedAppearance(dynamicModelLoc, stitched, bodyTex, bodyTint, Collections.unmodifiableMap(overrides));
     }
 
-    private List<SlimeFeature> resolveFeatures(@NotNull SlimeType dominant, @Nullable SlimeType recessive) {
+    private @NotNull List<SlimeFeature> resolveFeatures(@NotNull SlimeType dominant, @Nullable SlimeType recessive) {
         List<SlimeFeature> dominantFeatures = SlimeFeatureRegistry.getFeaturesFor(dominant.id());
-        if (recessive == null || dominant.priority() < 0) {
-            return dominantFeatures;
-        }
+        if (recessive == null || dominant.priority() < 0) return dominantFeatures;
 
         List<SlimeFeature> recessiveFeatures = SlimeFeatureRegistry.getFeaturesFor(recessive.id());
 
@@ -136,7 +134,7 @@ public final class SlimeAppearanceManager {
         allKinds.addAll(recessiveByKind.keySet());
 
         for (FeatureKind kind : allKinds) {
-            MergePolicy policy = kind.getPolicy();
+            FeatureKind.MergePolicy policy = kind.getPolicy();
             SlimeFeature domFeat = dominantByKind.get(kind);
             SlimeFeature recFeat = recessiveByKind.get(kind);
 

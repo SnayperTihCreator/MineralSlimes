@@ -7,14 +7,12 @@ import java.util.Map;
 public final class UpgradesLikes {
     private UpgradesLikes() {}
 
-
-
     public interface VakPakUpgradesView {
-            Map<VakPakUpgradeType, VakPakUpgrade> entries();
-            int level(VakPakUpgradeLike type);
-            boolean has(VakPakUpgradeLike type);
-            boolean isMaxed(VakPakUpgradeType type);
-            boolean isEmpty();
+        Map<VakPakUpgradeType, VakPakUpgrade> entries();
+        int level(VakPakUpgradeLike type);
+        boolean has(VakPakUpgradeLike type);
+        boolean isMaxed(VakPakUpgradeType type);
+        boolean isEmpty();
     }
 
     public interface VakPakUpgradesMutable extends VakPakUpgradesView {

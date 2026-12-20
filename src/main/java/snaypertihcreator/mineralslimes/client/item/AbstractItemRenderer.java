@@ -6,12 +6,12 @@ import it.unimi.dsi.fastutil.ints.IntIntPair;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import snaypertihcreator.mineralslimes.common.ColorUtil;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-import static snaypertihcreator.mineralslimes.client.RenderUtil.isTranslucentRenderType;
+import static snaypertihcreator.mineralslimes.client.render.RenderTypeUtil.isTranslucentRenderType;
 
 public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> extends GeoItemRenderer<T> {
     private static final Map<ResourceLocation, IntIntPair> TEXTURE_DIMENSIONS = new HashMap<>();
@@ -146,7 +146,7 @@ public abstract class AbstractItemRenderer<T extends Item & GeoAnimatable> exten
             }
 
             this.currentBone = bone;
-            int boneColour = ColorUtil.of(colour).multiply(ColorUtil.of(getColourForBone(bone, animatable))).toInt();
+            int boneColour = FastColor.ARGB32.multiply(colour, getColourForBone(bone, animatable));
             super.renderCubesOfBone(poseStack, bone, buf, packedLight, packedOverlay, boneColour);
             this.currentBone = null;
         }

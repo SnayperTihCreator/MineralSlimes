@@ -21,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.entity.goal.*;
 import snaypertihcreator.mineralslimes.common.entity.slime.*;
-import snaypertihcreator.mineralslimes.common.fance.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralGeometry;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.slime.LocomotionType;
 import snaypertihcreator.mineralslimes.common.slime.SlimeGenetics;
@@ -106,7 +106,7 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         if (this.inCorral) return false;
-        if (CorralHelper.isInsideCorral(this.level(), this.position())) {
+        if (CorralGeometry.isInsideCorral(this.level(), this.position())) {
             this.inCorral = true;
             return false;
         }
@@ -186,7 +186,7 @@ public abstract class AbstractSlimeEntity extends PathfinderMob implements GeoEn
 
         if (--this.corralCheckCooldown <= 0) {
             this.corralCheckCooldown = 40 + this.random.nextInt(20);
-            this.inCorral = CorralHelper.isInsideCorral(this.level(), this.position());
+            this.inCorral = CorralGeometry.isInsideCorral(this.level(), this.position());
         }
 
         if (this.horizontalCollision && !this.feeding().isEating() &&

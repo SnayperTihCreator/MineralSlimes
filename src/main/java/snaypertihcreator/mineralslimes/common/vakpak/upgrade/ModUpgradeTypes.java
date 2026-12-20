@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 
@@ -21,15 +22,15 @@ public final class ModUpgradeTypes {
     public static final DeferredUpgradeType PULSE_WAVE = register("pulse_wave", 1);
     public static final DeferredUpgradeType LOOT_MUL = register("loot_mul", 3);
 
-    private static DeferredUpgradeType register(String name, int maxLevel) {
+    private static @NotNull DeferredUpgradeType register(String name, int maxLevel) {
         return UPGRADE_TYPES.register(name, maxLevel);
     }
 
-    public static List<DeferredUpgradeType> all() {
+    public static @NotNull @Unmodifiable List<DeferredUpgradeType> all() {
         return UPGRADE_TYPES.getEntries().stream().map(h -> (DeferredUpgradeType) h).toList();
     }
 
-    public static class Register extends DeferredRegister<VakPakUpgradeType> {
+    public static final class Register extends DeferredRegister<VakPakUpgradeType> {
         public Register(String namespace) {
             super(ModRegistries.Keys.VAKPAK_UPGRADE_TYPE, namespace);
         }
@@ -40,7 +41,7 @@ public final class ModUpgradeTypes {
             return (DeferredHolder<VakPakUpgradeType, I>) DeferredUpgradeType.create(key);
         }
 
-        public DeferredUpgradeType register(String name, int maxLevel) {
+        public @NotNull DeferredUpgradeType register(String name, int maxLevel) {
             VakPakUpgradeType type = new VakPakUpgradeType(ResourceLocation.fromNamespaceAndPath(getNamespace(), name), maxLevel);
             return (DeferredUpgradeType) register(name, () -> type);
         }

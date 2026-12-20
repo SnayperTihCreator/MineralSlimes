@@ -13,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.client.parts.FencePartRenderers;
 import snaypertihcreator.mineralslimes.client.parts.WrenchArrowRenderer;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
 
 public class CorralRenderer implements BlockEntityRenderer<CorralBlockEntity> {
 

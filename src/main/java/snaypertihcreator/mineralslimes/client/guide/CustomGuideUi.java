@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.client;
+package snaypertihcreator.mineralslimes.client.guide;
 
 import guideme.color.ConstantColor;
 import guideme.document.LytRect;

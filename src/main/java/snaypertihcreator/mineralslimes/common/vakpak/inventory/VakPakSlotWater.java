@@ -17,7 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.entity.WaterBullet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.BlockVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VPVacuumContext;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -42,7 +43,7 @@ public final class VakPakSlotWater extends VakPakSlot {
 
         @Contract("_ -> new")
         @Override
-        public @NotNull VakPakSlot create(@NotNull VakPakVacuumContext ctx) {
+        public @NotNull VakPakSlot create(@NotNull BlockVacuumContext ctx) {
             ctx.getLevel().setBlock(ctx.getPos(), Blocks.AIR.defaultBlockState(), 3);
             ctx.getLevel().playSound(null, ctx.getPos(), SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
             return new VakPakSlotWater(BUCKET_MB);
@@ -113,22 +114,20 @@ public final class VakPakSlotWater extends VakPakSlot {
         shot.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
         shot.setOwner(player);
         shot.shoot(shootVec.x, shootVec.y, shootVec.z, PROJECTILE_SPEED, PROJECTILE_INACCURACY);
-        level.addFreshEntity(shot);
-
+        if (!level.addFreshEntity(shot)) return false;
         millibuckets -= SHOOT_COST_MB;
 
-        level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
-                SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS, 0.8F, 1.2F);
+        level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS, 0.8F, 1.2F);
         return true;
     }
 
     @Override
-    public boolean canStackBlock(VakPakVacuumContext ctx) {
+    public boolean canStackBlock(BlockVacuumContext ctx) {
         return !isFull(ctx.upgrades()) && ctx.getState().getBlock() == Blocks.WATER;
     }
 
     @Override
-    public boolean vacuumBlock(VakPakVacuumContext ctx) {
+    public boolean vacuumBlock(BlockVacuumContext ctx) {
         if (!canStackBlock(ctx)) return false;
         ctx.getLevel().setBlock(ctx.getPos(), Blocks.AIR.defaultBlockState(), 3);
         ctx.getLevel().playSound(null, ctx.getPos(), SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);

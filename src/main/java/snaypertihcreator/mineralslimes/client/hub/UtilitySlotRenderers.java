@@ -10,8 +10,8 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotType;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class UntilSlotRenderers {
-    private UntilSlotRenderers() {}
+public final class UtilitySlotRenderers {
+    private UtilitySlotRenderers() {}
 
     private static final Map<VakPakSlotType, VakPakSlotRenderers.VakPakSlotRenderer> RENDERERS = new ConcurrentHashMap<>();
 

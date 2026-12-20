@@ -46,17 +46,19 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
         super(ctx, type);
         this.tint = type.tint();
 
-        if (type.isUseUnion() == SlimeType.UnionFaceType.ONE) {
+        if (type.unionFaceType() == SlimeType.UnionFaceType.ONE) {
             this.moods = new EnumMap<>(FaceExpression.class);
             for (FaceExpression face : FaceExpression.values()) {
                 handleCustomMood(type, face);
             }
         }
 
-        if (type.isUseUnion() == SlimeType.UnionFaceType.CUSTOM){
-            if (type.getCustomMoods().equals("all"))
+        if (type.unionFaceType() == SlimeType.UnionFaceType.CUSTOM){
+            var nameCustomMood = type.getCustomMoods().orElse(null);
+            if (nameCustomMood != null && nameCustomMood.equals("all"))
                 this.customMoods = getMood(type.id().getPath());
-            else this.customMoods = getMood(type.getCustomMoods());
+            else if (nameCustomMood != null) this.customMoods = getMood(nameCustomMood);
+            else this.customMoods = null;
         } else this.customMoods = null;
     }
 
@@ -123,10 +125,9 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
         boolean useNewRender = !animatable.slimeType().legacyRender() || isLargo;
 
         if (useNewRender) {
-            SlimeAppearanceManager.ResolvedAppearance appearance =
-                    SlimeAppearanceManager.get().getAppearance(animatable.getGenetics());
+            var appearance = SlimeAppearanceManager.get().getAppearance(animatable.getGenetics());
 
-            SlimeAppearanceManager.BoneFeatureData featData = findFeatureData(bone, appearance);
+            var featData = findFeatureData(bone, appearance);
             if (featData != null) {
                 ResourceLocation tex = boneTexture != null ? boneTexture : featData.texture();
                 return featData.translucent()
@@ -147,28 +148,24 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
     }
 
     @Override
-    protected @Nullable ResourceLocation getTextureForBone(@NotNull GeoBone bone, T animatable) {
+    protected @Nullable ResourceLocation getTextureForBone(@NotNull GeoBone bone, @NotNull T animatable) {
         boolean isLargo = animatable.isLargo();
         boolean useNewRender = !animatable.slimeType().legacyRender() || isLargo;
 
         if (useNewRender) {
-            SlimeAppearanceManager.ResolvedAppearance appearance =
-                    SlimeAppearanceManager.get().getAppearance(animatable.getGenetics());
+            var appearance = SlimeAppearanceManager.get().getAppearance(animatable.getGenetics());
+            var featData = findFeatureData(bone, appearance);
+            if (featData != null) return featData.texture();
 
-            SlimeAppearanceManager.BoneFeatureData featData = findFeatureData(bone, appearance);
-            if (featData != null) {
-                return featData.texture();
-            }
-
-            if (COVER.equals(bone.getName()) || CORE.equals(bone.getName())) {
+            if (COVER.equals(bone.getName()) || CORE.equals(bone.getName()))
                 return appearance.bodyTexture();
-            }
+
         }
 
         if (FACE.equals(bone.getName())) {
             var type = animatable.slimeType();
             var face = faceOf(animatable);
-            if (type.isUseUnion() != SlimeType.UnionFaceType.ONE) {
+            if (type.unionFaceType() != SlimeType.UnionFaceType.ONE) {
                 if (this.customMoods != null && type.moods().containsKey(face.getTextureName()))
                     return this.customMoods;
                 if (this.customMoods != null && type.isAllCustomMood())
@@ -201,7 +198,7 @@ public class SlimeRenderer<T extends AbstractSlimeEntity> extends AbstractSlimeR
     @Override
     protected @Nullable UvRect getUvRectForBone(@NotNull GeoBone bone, T animatable, @Nullable ResourceLocation texture) {
         if (FACE.equals(bone.getName())) {
-            if (animatable.slimeType().isUseUnion() != SlimeType.UnionFaceType.ONE) {
+            if (animatable.slimeType().unionFaceType() != SlimeType.UnionFaceType.ONE) {
                 return faceOf(animatable).getUvRect();
             }
             return fullTexture(texture != null ? texture : TEX_NORMAL);

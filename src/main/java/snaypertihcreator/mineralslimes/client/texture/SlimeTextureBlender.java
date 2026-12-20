@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.client.appearance;
+package snaypertihcreator.mineralslimes.client.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;

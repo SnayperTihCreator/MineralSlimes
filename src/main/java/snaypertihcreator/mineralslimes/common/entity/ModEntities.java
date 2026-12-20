@@ -8,6 +8,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
 public final class ModEntities {
+    private ModEntities() {}
+
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, MineralSlimes.MODID);
 

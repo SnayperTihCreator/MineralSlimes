@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.common.fance;
+package snaypertihcreator.mineralslimes.common.fence;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

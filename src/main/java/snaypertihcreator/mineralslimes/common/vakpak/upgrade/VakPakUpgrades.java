@@ -85,13 +85,17 @@ public final class VakPakUpgrades implements UpgradesLikes.VakPakUpgradesMutable
     }
 
     public void withLevel(UpgradesLikes.VakPakUpgradeLike type, int newLevel) {
-        VakPakUpgrade upgrade = upgrades.get(type.getType());
+        VakPakUpgradeType upgradeType = type.getType();
 
-        if (upgrade == null) {
-            upgrades.put(type.getType(), new VakPakUpgrade(type.getType(), newLevel));
-        } else {
-            upgrade.setLevel(newLevel);
+        if (newLevel <= 0) {
+            upgrades.remove(upgradeType);
+            return;
         }
+
+        VakPakUpgrade upgrade = upgrades.get(upgradeType);
+
+        if (upgrade == null) upgrades.put(upgradeType, new VakPakUpgrade(upgradeType, newLevel));
+        else upgrade.setLevel(newLevel);
 
     }
 

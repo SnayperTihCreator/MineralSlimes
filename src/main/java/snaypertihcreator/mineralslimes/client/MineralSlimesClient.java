@@ -68,7 +68,7 @@ public class MineralSlimesClient {
     }
 
     @SubscribeEvent
-    public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event){
+    public static void onRegisterLayers(EntityRenderersEvent.@NotNull RegisterLayerDefinitions event){
         event.registerLayerDefinition(WaterBulletModel.LAYER, WaterBulletModel::createLayer);
     }
 
@@ -111,7 +111,6 @@ public class MineralSlimesClient {
     @SubscribeEvent
     public static void onRegisterReload(@NotNull RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ListAnimationLoader());
-        AnimatedTextureManager.onRegisterReload(event);
     }
 
     public static class ListAnimationLoader implements ResourceManagerReloadListener {

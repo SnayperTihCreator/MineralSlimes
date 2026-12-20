@@ -1,4 +1,4 @@
-package snaypertihcreator.mineralslimes.common.fance;
+package snaypertihcreator.mineralslimes.common.fence;
 
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -8,9 +8,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.parts.EmitterPart;
-import snaypertihcreator.mineralslimes.common.fance.parts.GuidePart;
-import snaypertihcreator.mineralslimes.common.holders.DeferredPartType;
+import snaypertihcreator.mineralslimes.common.fence.parts.EmitterPart;
+import snaypertihcreator.mineralslimes.common.fence.parts.GuidePart;
 import snaypertihcreator.mineralslimes.common.registries.ModRegistries;
 
 import java.util.List;

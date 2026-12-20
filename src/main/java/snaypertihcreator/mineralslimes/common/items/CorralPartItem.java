@@ -15,10 +15,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.CorralHelper;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.FencePartType;
-import snaypertihcreator.mineralslimes.common.holders.DeferredPartType;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.FencePartType;
+import snaypertihcreator.mineralslimes.common.fence.helpers.FPartGeo;
+import snaypertihcreator.mineralslimes.common.fence.DeferredPartType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +65,7 @@ public class CorralPartItem <T extends FencePart> extends Item {
 
         CorralBlockEntity corral = CorralHelper.convertFenceToCorral(level, pos, true);
         if (corral != null) {
-            float angle = FencePart.snap(FencePart.angleFrom(pos, context.getClickLocation()), FencePart.STEP);
+            float angle = FPartGeo.snap(FPartGeo.angleFrom(pos, context.getClickLocation()), FPartGeo.STEP);
             corral.addPart(getType(), angle);
         }
 
