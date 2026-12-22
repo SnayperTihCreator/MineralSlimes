@@ -6,7 +6,7 @@ import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.client.hub.VakPakHud;
 import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
-import snaypertihcreator.mineralslimes.common.fance.ModPartTypes;
+import snaypertihcreator.mineralslimes.common.fence.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotWater;
 import snaypertihcreator.mineralslimes.common.items.ModCreativeTabs;

@@ -13,7 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
-import snaypertihcreator.mineralslimes.common.fance.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralStructure;
 
 public class InductorItem extends BlockItem {
 
@@ -37,7 +38,7 @@ public class InductorItem extends BlockItem {
         if (!(level.getBlockState(below).getBlock() instanceof CorralBlock))
             CorralHelper.convertFenceToCorral(level, below, !level.isClientSide);
         boolean placed = super.placeBlock(context, state);
-        if (placed) CorralHelper.rescan(level, below);
+        if (placed) CorralStructure.rescan(level, below);
         return placed;
     }
 }

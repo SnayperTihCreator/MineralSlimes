@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -18,7 +19,6 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.client.models.SlimeModel;
-import snaypertihcreator.mineralslimes.common.ColorUtil;
 import snaypertihcreator.mineralslimes.common.entity.slimes.AbstractSlimeEntity;
 import snaypertihcreator.mineralslimes.common.slime.SlimeType;
 import software.bernie.geckolib.animation.AnimationState;
@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-import static snaypertihcreator.mineralslimes.client.RenderUtil.isTranslucentRenderType;
+import static snaypertihcreator.mineralslimes.client.render.RenderTypeUtil.isTranslucentRenderType;
 import static snaypertihcreator.mineralslimes.common.slime.FaceExpression.UvRect;
 
 public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> extends GeoEntityRenderer<T> {
@@ -205,8 +205,8 @@ public abstract class AbstractSlimeRenderer<T extends AbstractSlimeEntity> exten
             VertexConsumer buf = bufferSource.getBuffer(effectiveRt);
             this.currentBone = bone;
             this.currentBoneTexture = boneTexture != null ? boneTexture : this.baseTexture;
-            var colorBone = ColorUtil.of(getColourForBone(bone, animatable));
-            this.currentColour = ColorUtil.of(colour).multiply(colorBone).toInt();
+
+            this.currentColour = FastColor.ARGB32.multiply(colour, getColourForBone(bone, animatable));
 
             this.uvRemap = null;
             if (boneTexture != null && !boneTexture.equals(this.baseTexture)) {

@@ -2,8 +2,9 @@ package snaypertihcreator.mineralslimes.client.models;
 
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 import software.bernie.geckolib.renderer.GeoRenderer;
@@ -14,7 +15,8 @@ public class VakPakModel extends BaseModel<VakPakItem> {
     public static final ResourceLocation MODEL = modLoc("geo/item/vak_pak.geo.json");
     public static final ResourceLocation ANIMATION = modLoc("animations/item/vakpak.animation.json");
 
-    private static ResourceLocation createTexture(String name) {
+    @Contract("_ -> new")
+    private static @NotNull ResourceLocation createTexture(String name) {
         return modLoc("textures/item/vak_pak/%s.png".formatted(name));
     }
 

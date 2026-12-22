@@ -24,8 +24,9 @@ import snaypertihcreator.mineralslimes.client.parts.WrenchArrowRenderer;
 import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
 import snaypertihcreator.mineralslimes.common.blockentity.InductorBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.PartRotator;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.PartRotator;
+import snaypertihcreator.mineralslimes.common.fence.helpers.FPartGeo;
 import snaypertihcreator.mineralslimes.common.items.CorralPartItem;
 
 import javax.annotation.Nullable;
@@ -71,7 +72,7 @@ public abstract class PartHolderBlock extends Block implements EntityBlock {
 
         if (!player.isShiftKeyDown()) {
             float angle = angleOf(hit);
-            FencePart part = holder.getPartNear(angle, FencePart.STEP / 2F);
+            FencePart part = holder.getPartNear(angle, FPartGeo.STEP / 2F);
             if (part != null) {
                 ItemInteractionResult result = toItemResult(part.onUse(level, player, hand, hit), level);
                 if (result.consumesAction()) return result;
@@ -121,7 +122,7 @@ public abstract class PartHolderBlock extends Block implements EntityBlock {
                                               BlockState state, Level level, BlockPos pos,
                                               Player player, BlockHitResult hit) {
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-        float angle = FencePart.snap(angleOf(hit), FencePart.STEP);
+        float angle = FPartGeo.snap(angleOf(hit), FPartGeo.STEP);
         if (!holder.addPart(item.getType(), angle)) return ItemInteractionResult.CONSUME;
         InductorBlockEntity.markColumnFieldDirty(level, pos);
         if (!player.isCreative()) stack.shrink(1);
@@ -131,7 +132,7 @@ public abstract class PartHolderBlock extends Block implements EntityBlock {
     }
 
     protected static float angleOf(BlockHitResult hit) {
-        return FencePart.angleFrom(hit.getBlockPos(), hit.getLocation());
+        return FPartGeo.angleFrom(hit.getBlockPos(), hit.getLocation());
     }
 
     @SuppressWarnings("unused")

@@ -25,15 +25,16 @@ import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.FencePartType;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.IVakPakVacuumReactableBE;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.FencePartType;
+import snaypertihcreator.mineralslimes.common.fence.helpers.FPartGeo;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.BlockVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VPVacuumContext;
 
 import javax.annotation.Nullable;
 import java.util.*;
 
-public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReactableBE {
+public class CorralBlockEntity extends BlockEntity implements VPVacuumContext.IVPVacuumReactableBlock {
     public static final int MAX_PARTS = 8;
 
     @Nullable private Block storedFence;
@@ -93,7 +94,7 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
 
     @Nullable
     public FencePart getPartAt(float angle) {
-        float snapped = FencePart.snap(angle, FencePart.STEP);
+        float snapped = FPartGeo.snap(angle, FPartGeo.STEP);
         for (FencePart part : parts) {
             if (Math.abs(angleDiff(part.getAngle(), snapped)) < 0.01F) {
                 return part;
@@ -105,7 +106,7 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
     public boolean addPart(FencePartType<?> type, float angle) {
         if (parts.size() >= MAX_PARTS) return false;
 
-        float snappedAngle = FencePart.snap(angle, FencePart.STEP);
+        float snappedAngle = FPartGeo.snap(angle, FPartGeo.STEP);
 
         if (getPartAt(snappedAngle) != null) return false;
 
@@ -125,7 +126,7 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
     @SuppressWarnings("unused")
     @Nullable
     public FencePart getPart(FencePartType<?> type, float angle) {
-        float snapped = FencePart.snap(angle, FencePart.STEP);
+        float snapped = FPartGeo.snap(angle, FPartGeo.STEP);
         for (FencePart part : parts) {
             if (part.getType().equals(type) && Math.abs(angleDiff(part.getAngle(), snapped)) < 0.01F)
                 return part;
@@ -152,7 +153,7 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
     @SuppressWarnings("UnusedReturnValue")
     public boolean rotatePart(FencePart part, float newAngle) {
         if (!parts.contains(part)) return false;
-        float snapped = FencePart.snap(newAngle, FencePart.STEP);
+        float snapped = FPartGeo.snap(newAngle, FPartGeo.STEP);
 
         FencePart occupant = getPartAt(snapped);
         if (occupant != null && occupant != part) return false;
@@ -190,9 +191,9 @@ public class CorralBlockEntity extends BlockEntity implements IVakPakVacuumReact
     }
 
     @Override
-    public void onVakPakVacuum(VakPakVacuumContext ctx) {
+    public void onVakPakVacuum(BlockVacuumContext ctx) {
         Vec3 hit = ctx.getHitLocation() != null ? ctx.getHitLocation() : ctx.getPos().getCenter();
-        FencePart part = getPartNear(FencePart.angleFrom(ctx.getPos(), hit), FencePart.STEP / 2F);
+        FencePart part = getPartNear(FPartGeo.angleFrom(ctx.getPos(), hit), FPartGeo.STEP / 2F);
         if (part != null) part.onVakPakVacuum(ctx);
     }
 

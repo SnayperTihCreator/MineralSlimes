@@ -28,9 +28,9 @@ public final class VakPakUtil {
 
     public static int getCapacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
         if (upgrades == null) return BASE_CAPACITY;
-        var lever = upgrades.level(ModUpgradeTypes.SLOT_STACK);
-        if (lever % 2 == 0) return BASE_CAPACITY * (1 << (lever / 2));
-        else return (BASE_CAPACITY * 3 / 2) * (1 << ((lever - 1) / 2));
+        var level = upgrades.level(ModUpgradeTypes.SLOT_STACK);
+        if (level % 2 == 0) return BASE_CAPACITY * (1 << (level / 2));
+        else return (BASE_CAPACITY * 3 / 2) * (1 << ((level - 1) / 2));
     }
 
     public static final class EntitySplitter {
@@ -47,7 +47,17 @@ public final class VakPakUtil {
                 "leash", "Leash", "Brain", "attributes", "NeoForgeData", "neoforge:spawn_type"
         );
 
-        public record Split(ResourceLocation typeId, CompoundTag template, CompoundTag unique, int templateHash) {}
+        public record Split(ResourceLocation typeId, CompoundTag template, CompoundTag unique, int templateHash) {
+            public Split {
+                template = template.copy();
+                unique = unique.copy();
+            }
+
+            @Override
+            public @NotNull CompoundTag template() { return template.copy(); }
+            @Override
+            public @NotNull CompoundTag unique() { return unique.copy(); }
+        }
 
         public static @NotNull Split split(@NotNull Entity entity){
 				    VakPakItem.removeBypassTag(entity);
@@ -83,7 +93,10 @@ public final class VakPakUtil {
                 if (value == null) continue;
                 (UNIQUE.contains(key) ? unique : template).put(key, value);
             }
-            ResourceLocation typeId = ResourceLocation.parse(template.getString("id"));
+            String id = template.getString("id");
+            ResourceLocation typeId = ResourceLocation.tryParse(id);
+            if (typeId == null)
+                throw new IllegalArgumentException("Invalid entity type id: " + id);
             return new Split(typeId, template, unique, template.hashCode());
         }
 
@@ -99,8 +112,18 @@ public final class VakPakUtil {
         public record Run(CompoundTag data, int count) {
             public static final Codec<Run> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                     CompoundTag.CODEC.fieldOf("data").forGetter(Run::data),
-                    Codec.intRange(1, 64).fieldOf("count").forGetter(Run::count)
+                    Codec.intRange(1, Integer.MAX_VALUE).fieldOf("count").forGetter(Run::count)
             ).apply(inst, Run::new));
+
+            public Run {
+                data = data.copy();
+                if (count < 1) throw new IllegalArgumentException("Invalid run count: " + count);
+            }
+
+            @Override
+            public @NotNull CompoundTag data() {
+                return data.copy();
+            }
         }
 
         public static final Codec<EntityGroup> CODEC = RecordCodecBuilder.create(inst -> inst.group(
@@ -113,12 +136,17 @@ public final class VakPakUtil {
         private final ArrayList<Run> stack;
         private int total;
 
-        public EntityGroup(@NotNull CompoundTag template, List<Run> runs) {
-            this.template = template;
-            this.templateHash = template.hashCode();
-            this.stack = new ArrayList<>(runs);
+        public EntityGroup(@NotNull CompoundTag template, @NotNull List<Run> runs) {
+            this.template = template.copy();
+            this.templateHash = this.template.hashCode();
+            this.stack = new ArrayList<>(runs.size());
+
             int sum = 0;
-            for (Run r : runs) sum += r.count();
+            for (Run run : runs) {
+                this.stack.add(new Run(run.data(), run.count()));
+                sum = Math.addExact(sum, run.count());
+            }
+
             this.total = sum;
         }
 
@@ -128,28 +156,40 @@ public final class VakPakUtil {
 
         public void push(CompoundTag unique) {
             int last = stack.size() - 1;
-            if (last >= 0 && stack.get(last).data().equals(unique)) {
-                Run r = stack.get(last);
-                stack.set(last, new Run(r.data(), r.count() + 1));
-            } else {
-                stack.add(new Run(unique, 1));
+
+            if (last >= 0) {
+                Run run = stack.get(last);
+
+                if (run.data().equals(unique) && run.count() < Integer.MAX_VALUE) {
+                    stack.set(last, new Run(run.data(), run.count() + 1));
+                    total = Math.incrementExact(total);
+                    return;
+                }
             }
-            total++;
+
+            stack.add(new Run(unique, 1));
+            total = Math.incrementExact(total);
         }
 
-        public CompoundTag peekUnique() {
+        public @NotNull CompoundTag peekUnique() {
+            if (stack.isEmpty()) throw new IllegalStateException("EntityGroup is empty");
             return stack.getLast().data();
         }
 
         public void pop() {
+            if (stack.isEmpty()) throw new IllegalStateException("EntityGroup is empty");
+
             int last = stack.size() - 1;
-            Run r = stack.get(last);
-            if (r.count() <= 1) stack.remove(last);
-            else stack.set(last, new Run(r.data(), r.count() - 1));
+            Run run = stack.get(last);
+
+            if (run.count() <= 1) stack.remove(last);
+            else stack.set(last, new Run(run.data(), run.count() - 1));
+
             total--;
         }
 
-        public CompoundTag template() { return template; }
+
+        public @NotNull CompoundTag template() { return template.copy(); }
         @Contract(pure = true)
         public @NotNull @Unmodifiable List<Run> runs() { return List.copyOf(stack); }
         public int total() { return total; }
@@ -163,7 +203,10 @@ public final class VakPakUtil {
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof EntityGroup g && templateHash == g.templateHash && template.equals(g.template) && stack.equals(g.stack);
+            return o instanceof EntityGroup g
+                    && templateHash == g.templateHash
+                    && template.equals(g.template)
+                    && stack.equals(g.stack);
         }
 
         @Override

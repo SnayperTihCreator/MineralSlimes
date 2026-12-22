@@ -7,7 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegistryBuilder;
 import snaypertihcreator.mineralslimes.MineralSlimes;
-import snaypertihcreator.mineralslimes.common.fance.FencePartType;
+import snaypertihcreator.mineralslimes.common.fence.FencePartType;
 import snaypertihcreator.mineralslimes.common.slime.SlimeType;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgradeType;
 

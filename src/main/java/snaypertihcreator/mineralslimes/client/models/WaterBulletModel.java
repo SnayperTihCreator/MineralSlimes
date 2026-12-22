@@ -27,7 +27,7 @@ public class WaterBulletModel extends EntityModel<WaterBullet> {
         this.root = root;
     }
 
-    public static LayerDefinition createLayer() {
+    public static @NotNull LayerDefinition createLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition part = mesh.getRoot();
         part.addOrReplaceChild("body",

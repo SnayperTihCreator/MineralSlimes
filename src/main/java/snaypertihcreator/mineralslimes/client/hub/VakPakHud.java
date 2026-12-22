@@ -124,7 +124,7 @@ public class VakPakHud {
             int sx = x + i * stride;
 
             gfx.blit(TEXTURE, sx, y, 0, 20, SLOT_SIZE, SLOT_SIZE, TEXTURE_SIZE, TEXTURE_SIZE);
-            UntilSlotRenderers.render(stack, inv.getSlot(i), gfx, mc, sx + BORDER, y + BORDER, CONTENT_SIZE);
+            UtilitySlotRenderers.render(stack, inv.getSlot(i), gfx, mc, sx + BORDER, y + BORDER, CONTENT_SIZE);
             if (i == sel)
                 gfx.blit(TEXTURE, sx, y, 22, 20, SLOT_SIZE, SLOT_SIZE, TEXTURE_SIZE, TEXTURE_SIZE);
         }

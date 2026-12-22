@@ -29,7 +29,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralGeometry;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralStructure;
 
 import java.util.Map;
 
@@ -115,7 +116,7 @@ public class CorralBlock extends PartHolderBlock implements SimpleWaterloggedBlo
 
     @Override
     protected void tick(@NotNull BlockState state, @NotNull ServerLevel level, @NotNull BlockPos pos, @NotNull RandomSource random) {
-        CorralHelper.onScheduledTick(level, pos);
+        CorralStructure.onScheduledTick(level, pos);
     }
 
     @Override
@@ -141,11 +142,11 @@ public class CorralBlock extends PartHolderBlock implements SimpleWaterloggedBlo
         BlockPos controller = corral.getControllerPos();
         if (controller != null) {
             if (level.getBlockState(controller).getBlock() instanceof CorralBlock)
-                CorralHelper.scheduleRescan(level, controller);
+                CorralStructure.scheduleRescan(level, controller);
             else corral.setControllerPos(null);
             return;
         }
-        CorralHelper.scheduleColumnRescanIfCharged(level, pos);
+        CorralGeometry.scheduleColumnRescanIfCharged(level, pos);
     }
 
     @Override

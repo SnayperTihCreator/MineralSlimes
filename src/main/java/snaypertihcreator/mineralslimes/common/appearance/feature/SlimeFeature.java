@@ -5,11 +5,12 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Objects;
 
 public record SlimeFeature(
         ResourceLocation id, FeatureKind kind,
         ResourceLocation model, ResourceLocation texture,
-        String socket, List<String> bonesName,
+        String socket, List<String> boneNames,
         boolean translucent, boolean tinted
 ) {
     @Contract("_, _ -> new")
@@ -24,7 +25,7 @@ public record SlimeFeature(
         private ResourceLocation model;
         private ResourceLocation texture;
         private String socket = "cover";
-        private List<String> bonesName = List.of();
+        private List<String> boneNames = List.of();
         private boolean translucent = false;
         private boolean tinted = false;
 
@@ -49,7 +50,7 @@ public record SlimeFeature(
         }
 
         public Builder bones(String... bones) {
-            this.bonesName = List.of(bones);
+            this.boneNames = List.of(bones);
             return this;
         }
 
@@ -69,7 +70,9 @@ public record SlimeFeature(
         }
 
         public SlimeFeature build() {
-            return new SlimeFeature(id, kind, model, texture, socket, bonesName, translucent, tinted);
+            Objects.requireNonNull(model, "Feature model cannot be null");
+            Objects.requireNonNull(texture, "Feature texture cannot be null");
+            return new SlimeFeature(id, kind, model, texture, socket, boneNames, translucent, tinted);
         }
     }
 }

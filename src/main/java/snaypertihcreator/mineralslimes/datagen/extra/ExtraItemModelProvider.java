@@ -14,8 +14,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.FencePartType;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.FencePartType;
 
 public abstract class ExtraItemModelProvider extends ItemModelProvider {
 

@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import snaypertihcreator.mineralslimes.client.ModRenderTypes;
+import snaypertihcreator.mineralslimes.client.render.ModRenderTypes;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.entity.slimes.QuantumSlimeEntity;
 import software.bernie.geckolib.cache.object.GeoBone;

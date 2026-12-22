@@ -3,21 +3,25 @@ package snaypertihcreator.mineralslimes.common.appearance.feature;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
 import java.util.*;
 
 import static snaypertihcreator.mineralslimes.MineralSlimes.modLoc;
 
-public class SlimeFeatureRegistry {
+public final class SlimeFeatureRegistry {
+    private SlimeFeatureRegistry() {}
+
     private static final Map<ResourceLocation, List<SlimeFeature>> SLIME_FEATURES = new HashMap<>();
 
     public static void register(ResourceLocation slimeId, SlimeFeature... features) {
         SLIME_FEATURES.computeIfAbsent(slimeId, k -> new ArrayList<>()).addAll(Arrays.asList(features));
     }
 
-    public static List<SlimeFeature> getFeaturesFor(ResourceLocation slimeId) {
-        return SLIME_FEATURES.getOrDefault(slimeId, Collections.emptyList());
+    @NotNull @Unmodifiable
+    public static  List<SlimeFeature> getFeaturesFor(ResourceLocation slimeId) {
+        return List.copyOf(SLIME_FEATURES.getOrDefault(slimeId, List.of()));
     }
 
     @SuppressWarnings("SameParameterValue")

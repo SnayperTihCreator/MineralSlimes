@@ -22,8 +22,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.blocks.CorralBlock;
 import snaypertihcreator.mineralslimes.common.blocks.InductorBlock;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.parts.EmitterPart;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.helpers.FPartGeo;
+import snaypertihcreator.mineralslimes.common.fence.parts.EmitterPart;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import snaypertihcreator.mineralslimes.common.math.OBB;
 
@@ -33,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InductorBlockEntity extends CorralBlockEntity {
     public static final int MAX_FIELD_RANGE = 8;
     public static final int MAX_COLUMN_SCAN = 16;
-    public static final float FACE_TOLERANCE = FencePart.STEP; // Допуск угла
+    public static final float FACE_TOLERANCE = FPartGeo.STEP; // Допуск угла
     public static final double WALL_HEIGHT = 0.95;
     private static final Map<ResourceKey<Level>, Set<BlockPos>> LOADED_INDUCTORS = new ConcurrentHashMap<>();
 
@@ -267,7 +268,7 @@ public class InductorBlockEntity extends CorralBlockEntity {
     }
 
     public static @NotNull Vec3 anchor(@NotNull BlockPos pos, float angleDeg) {
-        Vec3 dir = FencePart.facing(angleDeg);
+        Vec3 dir = FPartGeo.facing(angleDeg);
         return new Vec3(
                 pos.getX() + 0.5 + dir.x * EmitterPart.ATTACHED_RADIUS,
                 pos.getY() + 0.5,
@@ -284,8 +285,8 @@ public class InductorBlockEntity extends CorralBlockEntity {
         toB = toB.normalize();
 
         double cosTol = Math.cos(Math.toRadians(FACE_TOLERANCE));
-        Vec3 dirA = FencePart.facing(a.angle());
-        Vec3 dirB = FencePart.facing(b.angle());
+        Vec3 dirA = FPartGeo.facing(a.angle());
+        Vec3 dirB = FPartGeo.facing(b.angle());
 
         if (dirA.x * toB.x + dirA.z * toB.z < cosTol) return false;
         return dirB.x * -toB.x + dirB.z * -toB.z >= cosTol;

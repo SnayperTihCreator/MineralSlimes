@@ -13,7 +13,7 @@ group = mod_group_id
 
 sourceSets.main.resources {
     srcDir('src/generated/resources')
-
+    exclude("**/*.kra")
     exclude("**/*.bbmodel") // BlockBench project files
     exclude("src/generated/**/.cache") // datagen cache files
 }
@@ -22,9 +22,7 @@ repositories {
     maven {
         name = 'GeckoLib'
         url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-        content {
-            includeGroup("software.bernie.geckolib")
-        }
+        content { includeGroup("software.bernie.geckolib") }
     }
     maven {
         name = "Modrinth"
@@ -44,6 +42,8 @@ runs {
         systemProperty 'forge.logging.console.level', 'debug'
         workingDirectory project.layout.projectDirectory.dir('run').dir(name)
         modSource project.sourceSets.main
+
+        modSource project(":mineralslimeexternal").sourceSets.main
 
         jvmArgument '-Dfile.encoding=UTF-8'
         jvmArgument '-Dstdout.encoding=UTF-8'

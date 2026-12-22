@@ -13,13 +13,13 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.ModContainer;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;
 import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
-import snaypertihcreator.mineralslimes.common.fance.ModPartTypes;
+import snaypertihcreator.mineralslimes.common.fence.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
 import snaypertihcreator.mineralslimes.common.guide.SlimeSceneElement;
 import snaypertihcreator.mineralslimes.common.items.ModCreativeTabs;
@@ -29,7 +29,7 @@ import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.recipes.ModRecipes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.effect.ModEffects;
-import snaypertihcreator.mineralslimes.datagen.*;
+
 
 @Mod(MineralSlimes.MODID)
 public class MineralSlimes {

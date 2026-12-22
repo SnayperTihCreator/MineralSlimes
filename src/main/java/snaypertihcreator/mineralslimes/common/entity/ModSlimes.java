@@ -24,7 +24,9 @@ import java.util.function.Consumer;
 
 import static snaypertihcreator.mineralslimes.common.entity.ModEntities.ENTITY_TYPES;
 
-public class ModSlimes {
+public final class ModSlimes {
+    private ModSlimes() {}
+
     public static final DeferredRegister<SlimeType> SLIME_TYPE =
             DeferredRegister.create(ModRegistries.Keys.SLIME_TYPE, MineralSlimes.MODID);
     private static final List<Entry<?>> SLIMES = new ArrayList<>();
@@ -60,8 +62,9 @@ public class ModSlimes {
         return register(name, priority, tint, factory, config, true);
     }
 
-    @Contract(pure = true)
-    public static @NotNull @UnmodifiableView List<Entry<?>> all() { return Collections.unmodifiableList(SLIMES); }
+    public static @NotNull @UnmodifiableView List<Entry<?>> all() {
+        return Collections.unmodifiableList(SLIMES);
+    }
     public static @NotNull Optional<Entry<?>> find(EntityType<?> entity) {
         return SLIMES.stream().filter(e -> e.entity().get() == entity).findFirst();
     }

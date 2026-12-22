@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.MineralSlimes;
 
 @EventBusSubscriber(modid = MineralSlimes.MODID)
-public class VakPakHandlers {
+public final class VakPakHandlers {
 
     @SubscribeEvent
     public static void onSetup(@NotNull FMLCommonSetupEvent event) {
@@ -49,7 +49,7 @@ public class VakPakHandlers {
 
                 level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_CLIENTS);
                 level.playSound(null, pos, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 0.5f, 1.0f);
-                ctx.setResult(VakPakVacuumContext.Result.ABSORBED);
+                ctx.setResult(VPVacuumContext.Result.ABSORBED);
             });
         }
 
@@ -67,7 +67,7 @@ public class VakPakHandlers {
             Block.popResource(level, pos, new ItemStack(Items.SWEET_BERRIES, berryCount));
             level.setBlock(pos, state.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_CLIENTS);
             level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1.0f, 1.0f);
-            ctx.setResult(VakPakVacuumContext.Result.ABSORBED);
+            ctx.setResult(VPVacuumContext.Result.ABSORBED);
         });
     }
 }

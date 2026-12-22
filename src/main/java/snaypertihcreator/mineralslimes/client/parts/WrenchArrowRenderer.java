@@ -14,8 +14,9 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.FencePart;
-import snaypertihcreator.mineralslimes.common.fance.parts.EmitterPart;
+import snaypertihcreator.mineralslimes.common.fence.FencePart;
+import snaypertihcreator.mineralslimes.common.fence.helpers.FPartGeo;
+import snaypertihcreator.mineralslimes.common.fence.parts.EmitterPart;
 
 public final class WrenchArrowRenderer {
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -59,11 +60,11 @@ public final class WrenchArrowRenderer {
             return;
         }
 
-        FencePart focus = corral.getPartNear(focusAngle, FencePart.STEP);
+        FencePart focus = corral.getPartNear(focusAngle, FPartGeo.STEP);
         if (focus == null) { clearFocus(); return; }
         focusAngle = focus.getAngle();
 
-        Vec3 u = FencePart.facing(focus.getAngle());
+        Vec3 u = FPartGeo.facing(focus.getAngle());
         Vec3 norm = new Vec3(-u.z, 0, u.x);
 
         double start = Math.max(0.25, EmitterPart.ATTACHED_RADIUS - 0.25);

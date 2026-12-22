@@ -2,12 +2,11 @@ package snaypertihcreator.mineralslimes.common.vakpak.inventory;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
-import snaypertihcreator.mineralslimes.common.vakpak.vacuum.VakPakVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.BlockVacuumContext;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.EntityVacuumContext;
 
 public abstract class VakPakSlot {
     public abstract VakPakSlotType getType();
@@ -22,11 +21,11 @@ public abstract class VakPakSlot {
         return canBeReplaced() && !newType.isDedicatedZone();
     }
 
-    public boolean canStackEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) { return false; }
-    public boolean vacuumEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) { return false; }
+    public boolean canStackEntity(EntityVacuumContext ctx) { return false; }
+    public boolean vacuumEntity(EntityVacuumContext ctx) { return false; }
 
-    public boolean canStackBlock(VakPakVacuumContext ctx) { return false; }
-    public boolean vacuumBlock(VakPakVacuumContext ctx) { return false; }
+    public boolean canStackBlock(BlockVacuumContext ctx) { return false; }
+    public boolean vacuumBlock(BlockVacuumContext ctx) { return false; }
 
     public static final Codec<VakPakSlot> CODEC = VakPakSlotType.CODEC.dispatch(VakPakSlot::getType, VakPakSlotType::getCodec);
 }

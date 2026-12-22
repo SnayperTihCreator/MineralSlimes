@@ -15,7 +15,8 @@ import org.jetbrains.annotations.Nullable;
 import snaypertihcreator.mineralslimes.common.blockentity.CorralBlockEntity;
 import snaypertihcreator.mineralslimes.common.blockentity.InductorBlockEntity;
 import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;
-import snaypertihcreator.mineralslimes.common.fance.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralHelper;
+import snaypertihcreator.mineralslimes.common.fence.helpers.CorralStructure;
 
 public class InductorBlock extends PartHolderBlock {
 
@@ -43,7 +44,7 @@ public class InductorBlock extends PartHolderBlock {
                 inductor.dropAndClearParts(level, pos);
             if (!level.isClientSide && level.getBlockEntity(pos.below()) instanceof CorralBlockEntity corral
                     && corral.isStructureRoot()) {
-                CorralHelper.dissolve(level, pos.below());
+                CorralStructure.dissolve(level, pos.below());
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
