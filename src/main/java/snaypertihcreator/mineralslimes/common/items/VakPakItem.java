@@ -10,7 +10,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -213,7 +212,7 @@ public final class VakPakItem extends Item implements GeoItem {
 				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.DIZZY, 5, 0, false, false, false));;
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
 
-				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
+				    if (entity instanceof Spider && upgrades.level(ModUpgradeTypes.STRONG_VACUUMING) == 1 && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             var ctx = new EntityVacuumContext(player, level, entity, upgrades);
             if (inventory.canVacuumEntity(ctx)) {
                 if (inventory.tryVacuumEntity(ctx)) changed = true;

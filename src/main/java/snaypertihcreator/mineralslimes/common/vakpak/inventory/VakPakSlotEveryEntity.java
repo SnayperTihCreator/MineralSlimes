@@ -38,7 +38,7 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     public static final VakPakSlotType.EntitySlotFactory FACTORY = new VakPakSlotType.EntitySlotFactory() {
         @Override
         public boolean canCreate(@NotNull EntityVacuumContext ctx) {
-            return !(ctx.getEntity() instanceof Spider || ctx.getEntity() instanceof Slime || ctx.getEntity().getType().is(ModTags.Entities.VAKED));
+            return (ctx.getEntity() instanceof LivingEntity) && (ctx.getPlayer().isShiftKeyDown() ? true : !(ctx.getEntity() instanceof Spider || ctx.getEntity() instanceof Slime || ctx.getEntity().getType().is(ModTags.Entities.VAKED)));
         }
 
         @Override
