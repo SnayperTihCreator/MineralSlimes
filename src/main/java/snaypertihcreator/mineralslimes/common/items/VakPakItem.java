@@ -205,9 +205,8 @@ public final class VakPakItem extends Item implements GeoItem {
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
             var ctx = new EntityVacuumContext(player, level, entity, upgrades);
-            if (inventory.canVacuumEntity(ctx)) {
+            if (inventory.canVacuumEntity(ctx))
                 if (inventory.tryVacuumEntity(ctx)) changed = true;
-            }
         }
 
         if (changed) INVENTORY.set(stack, inventory);

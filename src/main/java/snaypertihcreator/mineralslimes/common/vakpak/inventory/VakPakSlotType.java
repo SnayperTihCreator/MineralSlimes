@@ -11,6 +11,7 @@ import org.jetbrains.annotations.UnmodifiableView;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.DeferredUpgradeType;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.BlockVacuumContext;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.EntityVacuumContext;
 
@@ -28,14 +29,14 @@ public final class VakPakSlotType {
 
     @FunctionalInterface
     public interface Capacitive {
-        int getCapacity(UpgradesLikes.VakPakUpgradesView upgrades);
+        int getCapacity(@NotNull UpgradesLikes.VakPakUpgradesView upgrades);
     }
 
     public interface EntitySlotFactory {
         boolean canCreate(EntityVacuumContext ctx);
         @Nullable VakPakSlot create(EntityVacuumContext ctx);
-        default boolean tryHandleDirect(EntityVacuumContext ctx) { return false; }
-        default boolean canHandleDirect(EntityVacuumContext ctx) { return false; }
+        @SuppressWarnings("unused") default boolean tryHandleDirect(EntityVacuumContext ctx) { return false; }
+        @SuppressWarnings("unused") default boolean canHandleDirect(EntityVacuumContext ctx) { return false; }
     }
 
     public static final EntitySlotFactory ENTITY_UNDEFINE = new EntitySlotFactory() {
@@ -47,8 +48,8 @@ public final class VakPakSlotType {
         @SuppressWarnings("BooleanMethodIsAlwaysInverted")
         boolean canCreate(BlockState state, UpgradesLikes.VakPakUpgradesView upgrades);
         @Nullable VakPakSlot create(BlockVacuumContext context);
-        default boolean tryHandleDirect(BlockVacuumContext ctx) { return false; }
-        default boolean canHandleDirect(BlockVacuumContext ctx) { return false; }
+        @SuppressWarnings("unused") default boolean tryHandleDirect(BlockVacuumContext ctx) { return false; }
+        @SuppressWarnings("unused") default boolean canHandleDirect(BlockVacuumContext ctx) { return false; }
     }
 
     public static final BlockSlotFactory BLOCK_UNDEFINE = new BlockSlotFactory() {
@@ -62,7 +63,9 @@ public final class VakPakSlotType {
     private final ResourceLocation id;
     private final Supplier<MapCodec<? extends VakPakSlot>> codec;
 
+
     private final @Nullable DeferredUpgradeType requiredUpgrade;
+    private final int minRequiredLevel;
     private final Capacitive capacity;
     private final Supplier<VakPakSlot> emptyFactory;
 
@@ -70,8 +73,8 @@ public final class VakPakSlotType {
     private VakPakSlotType(
             ResourceLocation id, Supplier<MapCodec<? extends VakPakSlot>> codecSupplier,
             EntitySlotFactory entitySlotFactory, BlockSlotFactory blockSlotFactory,
-            @Nullable DeferredUpgradeType requiredUpgrade, Capacitive capacity,
-            Supplier<VakPakSlot> emptyFactory
+            @Nullable DeferredUpgradeType requiredUpgrade, int minRequiredLevel,
+            Capacitive capacity, Supplier<VakPakSlot> emptyFactory
     ) {
         this.id = id;
         this.codec = codecSupplier;
@@ -80,6 +83,7 @@ public final class VakPakSlotType {
         this.requiredUpgrade = requiredUpgrade;
         this.capacity = capacity;
         this.emptyFactory = emptyFactory;
+        this.minRequiredLevel = minRequiredLevel;
     }
 
     public static @NotNull VakPakSlotType register(
@@ -87,7 +91,7 @@ public final class VakPakSlotType {
             EntitySlotFactory entitySlotFactory, BlockSlotFactory blockSlotFactory,
             Capacitive capacity, Supplier<VakPakSlot> emptyFactory
     ) {
-        return register(id, codecSupplier, entitySlotFactory, blockSlotFactory, null, capacity, emptyFactory);
+        return register(id, codecSupplier, entitySlotFactory, blockSlotFactory, null, 0, capacity, emptyFactory);
     }
 
     public static @NotNull VakPakSlotType register(
@@ -96,7 +100,16 @@ public final class VakPakSlotType {
             @Nullable DeferredUpgradeType requiredUpgrade, Capacitive capacity,
             Supplier<VakPakSlot> emptyFactory
     ) {
-        VakPakSlotType type = new VakPakSlotType(id, codecSupplier, entitySlotFactory, blockSlotFactory, requiredUpgrade, capacity, emptyFactory);
+        return register(id, codecSupplier, entitySlotFactory, blockSlotFactory, requiredUpgrade, 1, capacity, emptyFactory);
+    }
+
+    public static @NotNull VakPakSlotType register(
+            ResourceLocation id, Supplier<MapCodec<? extends VakPakSlot>> codecSupplier,
+            EntitySlotFactory entitySlotFactory, BlockSlotFactory blockSlotFactory,
+            @Nullable DeferredUpgradeType requiredUpgrade, int minRequiredLevel,
+            Capacitive capacity, Supplier<VakPakSlot> emptyFactory
+    ) {
+        VakPakSlotType type = new VakPakSlotType(id, codecSupplier, entitySlotFactory, blockSlotFactory, requiredUpgrade, minRequiredLevel, capacity, emptyFactory);
         if (REGISTRY.putIfAbsent(id, type) != null)
             throw new IllegalStateException("Duplicate VakPakSlotType: " + id);
         return type;
@@ -116,6 +129,21 @@ public final class VakPakSlotType {
         return type;
     }
 
+    @Contract(pure = true)
+    public static @NotNull Capacitive constant(int amount) {
+        return upgrades -> amount;
+    }
+
+    @Contract(pure = true)
+    public static @NotNull Capacitive byUpgrade(DeferredUpgradeType upgrade) {
+        return upgrades -> upgrades.level(upgrade);
+    }
+
+    @Contract(pure = true)
+    public static @NotNull Capacitive scaled(DeferredUpgradeType upgrade, int base, int perLevel) {
+        return upgrades -> base + upgrades.level(upgrade) * perLevel;
+    }
+
     public ResourceLocation getId() { return id; }
     public MapCodec<? extends VakPakSlot> getCodec() { return codec.get(); }
 
@@ -123,12 +151,15 @@ public final class VakPakSlotType {
     public BlockSlotFactory asBlock(){ return blockSlotFactory; }
 
     public int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        return Math.max(0, capacity.getCapacity(upgrades));
+        var safe = upgrades != null ? upgrades : VakPakUpgrades.empty();
+        return Math.max(0, capacity.getCapacity(safe));
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean canCreateWith(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-        return requiredUpgrade == null || (upgrades != null && upgrades.has(requiredUpgrade));
+        if (requiredUpgrade == null) return true;
+        var safe = upgrades != null ? upgrades : VakPakUpgrades.empty();
+        return safe.level(requiredUpgrade) >= minRequiredLevel;
     }
 
     public VakPakSlot createEmptySlot() {
@@ -142,21 +173,21 @@ public final class VakPakSlotType {
     public static final VakPakSlotType EMPTY = register(
             modLoc("empty"), () -> VakPakSlotEmpty.CODEC,
             ENTITY_UNDEFINE, BLOCK_UNDEFINE,
-            upgrades -> 4 + (upgrades == null ? 0 : upgrades.level(ModUpgradeTypes.SLOT_COUNT) * 2),
+            scaled(ModUpgradeTypes.SLOT_COUNT, 4, 2),
             () -> VakPakSlotEmpty.INSTANCE
     );
 
     public static final VakPakSlotType ITEM = register(
             modLoc("item"), () -> VakPakSlotItem.CODEC,
             VakPakSlotItem.FACTORY, BLOCK_UNDEFINE,
-            upgrades -> 0,
+            constant(0),
             VakPakSlotItem::new
     );
 
     public static final VakPakSlotType ENTITY = register(
             modLoc("entity"), () -> VakPakSlotEntity.CODEC,
             VakPakSlotEntity.FACTORY, BLOCK_UNDEFINE,
-            upgrades -> 0,
+            constant(0),
             VakPakSlotEntity::new
     );
 
@@ -164,7 +195,7 @@ public final class VakPakSlotType {
             modLoc("water"), () -> VakPakSlotWater.CODEC,
             ENTITY_UNDEFINE, VakPakSlotWater.FACTORY,
             ModUpgradeTypes.LIQUID_SLOT,
-            upgrades -> upgrades == null ? 0 : upgrades.level(ModUpgradeTypes.LIQUID_SLOT),
+            byUpgrade(ModUpgradeTypes.LIQUID_SLOT),
             VakPakSlotWater::new
     );
 }

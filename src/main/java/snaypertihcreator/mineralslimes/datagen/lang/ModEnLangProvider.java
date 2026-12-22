@@ -15,6 +15,8 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEmpty;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.compat.jei.MineralSlimesJeiPlugin;
+import snaypertihcreator.mineralslimes.compat.jei.VakPakUpgradeCategory;
 import snaypertihcreator.mineralslimes.datagen.extra.CustomLangProvider;
 
 public class ModEnLangProvider extends CustomLangProvider {
@@ -78,5 +80,7 @@ public class ModEnLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Plorts");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Slimes");
         add(SlimeContextTag.LIKE_FOODS_NONE, "None");
+
+        add(VakPakUpgradeCategory.TITLE, "VakPak Upgrades");
     }
 }
