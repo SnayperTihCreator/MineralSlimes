@@ -10,6 +10,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
+import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
 import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
@@ -196,6 +198,9 @@ public final class VakPakItem extends Item implements GeoItem {
         for (Entity entity : findTargetsInCone(level, player)) {
             pullEntityTowardsPlayer(entity, eyePos);
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
+
+            if (entity instanceof LivingEntity living)
+                living.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 10, 0, true, false, false));
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;

@@ -41,8 +41,8 @@ runs {
         systemProperty 'forge.logging.markers', 'REGISTRIES'
         systemProperty 'forge.logging.console.level', 'debug'
         workingDirectory project.layout.projectDirectory.dir('run').dir(name)
-        modSource project.sourceSets.main
 
+        modSource project.sourceSets.main
         modSource project(":mineralslimeexternal").sourceSets.main
 
         jvmArgument '-Dfile.encoding=UTF-8'
@@ -87,6 +87,8 @@ dependencies {
 
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     implementation "maven.modrinth:guideme:${guideme_version}"
+
+    localRuntime project(':mineralslimeexternal')
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
@@ -148,6 +150,11 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += '-Xlint:deprecation'
+}
+tasks.configureEach { task ->
+    if (task.name in ['runClient', 'runServer']) {
+        task.dependsOn ':mineralslimeexternal:classes'
+    }
 }
 
 idea {

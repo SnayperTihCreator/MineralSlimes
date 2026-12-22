@@ -17,6 +17,7 @@ import net.neoforged.fml.ModContainer;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;
 import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
+import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.fence.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
@@ -37,6 +38,7 @@ public class MineralSlimes {
     public MineralSlimes(IEventBus modEventBus, @NotNull ModContainer modContainer) {
         ModDataComponents.COMPONENTS.register(modEventBus);
         ModUpgradeTypes.UPGRADE_TYPES.register(modEventBus);
+        ModEffects.MOB_EFFECTS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModPartTypes.FENCE_PART_TYPE.register(modEventBus);
