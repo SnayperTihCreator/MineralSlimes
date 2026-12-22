@@ -1,6 +1,5 @@
 package snaypertihcreator.mineralslimes.common.vakpak.inventory;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,39 +18,34 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import snaypertihcreator.mineralslimes.common.ModTags;
 import snaypertihcreator.mineralslimes.common.effect.ModEffects;
-import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
+import snaypertihcreator.mineralslimes.common.vakpak.vacuum.EntityVacuumContext;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public final class VakPakSlotEveryEntity extends VakPakSlot {
     public static final int MAX_GROUPS = 8;
     public static final Component UNKNOWN_ENTITY = Component.translatable("mineralslimes.vakpak.unknown_entity");
 
     public static final MapCodec<VakPakSlotEveryEntity> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-            VakPakUtil.EntityGroup.CODEC.listOf().optionalFieldOf("groups", List.of()).forGetter(VakPakSlotEveryEntity::groups),
-            CompoundTag.CODEC.optionalFieldOf("data").forGetter(VakPakSlotEveryEntity::legacyData),
-            Codec.INT.optionalFieldOf("count").forGetter(VakPakSlotEveryEntity::legacyCount)
-    ).apply(inst, (groups, data, count) ->
-            fromCodec(groups, data.orElse(null), count.orElse(null))
-    ));
+            VakPakUtil.EntityGroup.CODEC.listOf().fieldOf("groups").forGetter(VakPakSlotEveryEntity::groups)).apply(inst, VakPakSlotEveryEntity::new));
 
     public static final VakPakSlotType.EntitySlotFactory FACTORY = new VakPakSlotType.EntitySlotFactory() {
         @Override
-        public boolean canCreate(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
-            return !(entity instanceof Spider || entity instanceof Slime || entity.getType().is(ModTags.Entities.VAKED));
+        public boolean canCreate(@NotNull EntityVacuumContext ctx) {
+            return !(ctx.getEntity() instanceof Spider || ctx.getEntity() instanceof Slime || ctx.getEntity().getType().is(ModTags.Entities.VAKED));
         }
 
         @Override
-        public @NotNull VakPakSlot create(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
+        public @Nullable VakPakSlot create(@NotNull EntityVacuumContext ctx) {
             VakPakSlotEveryEntity slot = new VakPakSlotEveryEntity();
-            slot.insertSplit(VakPakUtil.EntitySplitter.split(entity), capacity(upgrades));
-            entity.discard();
+            slot.insertSplit(VakPakUtil.EntitySplitter.split(ctx.getEntity()), capacity(ctx.upgrades()));
+            ctx.getEntity().discard();
             return slot;
         }
     };
@@ -59,34 +53,33 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     private final List<VakPakUtil.EntityGroup> groups;
     private ResourceLocation typeId;
 
-    public VakPakSlotEveryEntity(List<VakPakUtil.EntityGroup> groups) {
-        this.groups = new ArrayList<>(groups);
-        this.groups.removeIf(VakPakUtil.EntityGroup::isEmpty);
-        syncType();
-    }
-
     public VakPakSlotEveryEntity() {
         this(List.of());
     }
 
-    @Deprecated(forRemoval = true)
-    @Contract("_, _, _ -> new")
-    private static @NotNull VakPakSlotEveryEntity fromCodec(@NotNull List<VakPakUtil.EntityGroup> groups, @Nullable CompoundTag legacyData, @Nullable Integer legacyCount) {
-        int n = legacyCount != null ? legacyCount : 0;
-        if (groups.isEmpty() && legacyData != null && n > 0) {
-            VakPakUtil.EntitySplitter.Split s = VakPakUtil.EntitySplitter.fromSaved(legacyData);
-            VakPakUtil.EntityGroup.Run run = new VakPakUtil.EntityGroup.Run(s.unique(), Math.min(n, 64));
-            return new VakPakSlotEveryEntity(List.of(new VakPakUtil.EntityGroup(s.template(), List.of(run))));
+     public VakPakSlotEveryEntity(List<VakPakUtil.EntityGroup> groups) {
+        this.groups = new ArrayList<>(groups);
+        this.groups.removeIf(VakPakUtil.EntityGroup::isEmpty);
+
+        if (this.groups.size() > MAX_GROUPS)
+            throw new IllegalArgumentException("Too many entity groups: " + this.groups.size());
+
+        ResourceLocation expected = null;
+
+        for (VakPakUtil.EntityGroup group : this.groups) {
+            ResourceLocation id = ResourceLocation.tryParse(group.template().getString("id"));
+
+            if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id))
+                throw new IllegalArgumentException("Invalid entity type id: " + id);
+            if (expected != null && !expected.equals(id))
+                throw new IllegalArgumentException("Mixed entity types in VakPakSlotEntity");
+            expected = id;
         }
-        return new VakPakSlotEveryEntity(groups);
+
+        this.typeId = expected;
     }
 
-    @Deprecated(forRemoval = true)
-    @Contract(pure = true)
-    private @NotNull Optional<CompoundTag> legacyData() { return Optional.empty(); }
-    @Deprecated(forRemoval = true)
-    @Contract(pure = true)
-    private @NotNull Optional<Integer> legacyCount() { return Optional.empty(); }
+
 
     @Nullable
     public EntityType<?> entityType() {
@@ -105,11 +98,11 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     }
 
 
-    public boolean mayAccept(@NotNull Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
-        if (!getType().asEntity().canCreate(entity, upgrades)) return false;
-        if (count() >= capacity(upgrades)) return false;
+    public boolean mayAccept(EntityVacuumContext ctx) {
+        if (!getType().asEntity().canCreate(ctx)) return false;
+        if (count() >= capacity(ctx.upgrades())) return false;
         if (!groups.isEmpty() && typeId == null) return false;
-        return typeId == null || typeId.equals(EntityType.getKey(entity.getType()));
+        return typeId == null || typeId.equals(EntityType.getKey(ctx.getEntity().getType()));
     }
 
     public boolean insertSplit(VakPakUtil.EntitySplitter.Split s, int capacity) {
@@ -132,15 +125,15 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     }
 
     @Override
-    public boolean canStackEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
-        return getType().asEntity().canCreate(entity, upgrades) && mayAccept(entity, upgrades);
+    public boolean canStackEntity(EntityVacuumContext ctx) {
+        return getType().asEntity().canCreate(ctx) && mayAccept(ctx);
     }
 
     @Override
-    public boolean vacuumEntity(Entity entity, UpgradesLikes.VakPakUpgradesView upgrades) {
-        if (!canStackEntity(entity, upgrades)) return false;
-        if (!insertSplit(VakPakUtil.EntitySplitter.split(entity), capacity(upgrades))) return false;
-        entity.discard();
+    public boolean vacuumEntity(EntityVacuumContext ctx) {
+        if (!canStackEntity(ctx)) return false;
+        if (!insertSplit(VakPakUtil.EntitySplitter.split(ctx.getEntity()), capacity(ctx.upgrades()))) return false;
+        ctx.getEntity().discard();
         return true;
     }
 
@@ -186,13 +179,13 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     @Override public VakPakSlotType getType() { return VakPakSlotType.EVERYENTITY; }
     @Override public boolean isEmpty() { return groups.isEmpty(); }
     @Override public boolean canBeReplaced() { return isEmpty(); }
-
+    @Contract(" -> new")
     @Override
-    public VakPakSlot copy() {
+    public @NotNull VakPakSlot copy() {
         return new VakPakSlotEveryEntity(groups.stream().map(VakPakUtil.EntityGroup::copy).toList());
     }
 
-    public List<VakPakUtil.EntityGroup> groups() { return List.copyOf(groups); }
+    public @NotNull @Unmodifiable  List<VakPakUtil.EntityGroup> groups() { return groups.stream().map(VakPakUtil.EntityGroup::copy).toList(); }
 
     public int count() {
         int sum = 0;

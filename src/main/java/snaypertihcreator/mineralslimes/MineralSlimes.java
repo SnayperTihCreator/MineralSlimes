@@ -49,7 +49,6 @@ public class MineralSlimes {
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModRecipes.SERIALIZERS.register(modEventBus);
 				ModEffects.register(modEventBus);
-        NeoForge.EVENT_BUS.register(this);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         Guide.builder(GUIDE_ID).folder("slimewiki")

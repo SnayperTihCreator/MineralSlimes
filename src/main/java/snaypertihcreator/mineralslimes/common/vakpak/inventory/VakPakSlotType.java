@@ -167,11 +167,11 @@ public final class VakPakSlotType {
     public static final VakPakSlotType SPIDER = register(
             modLoc("spider"), () -> VakPakSlotSpider.CODEC,
             VakPakSlotSpider.FACTORY, BLOCK_UNDEFINE,
-            ModUpgradeTypes.SAFE_VACUUMING, VakPakSlotSpider::new
+            upgrades -> upgrades == null ? 0 : upgrades.level(ModUpgradeTypes.SAFE_VACUUMING), VakPakSlotSpider::new
     );
     public static final VakPakSlotType EVERYENTITY = register(
             modLoc("everyentity"), () -> VakPakSlotEveryEntity.CODEC,
             VakPakSlotEveryEntity.FACTORY, BLOCK_UNDEFINE,
-            ModUpgradeTypes.STRONG_VACUUMING, VakPakSlotEveryEntity::new
+            upgrades -> upgrades == null ? 0 : (upgrades.level(ModUpgradeTypes.STRONG_VACUUMING)-1)*(upgrades.level(ModUpgradeTypes.EVERY_VACUUMING)+1), VakPakSlotEveryEntity::new
     );
 }
