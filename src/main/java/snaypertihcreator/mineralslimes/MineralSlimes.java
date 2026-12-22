@@ -3,12 +3,7 @@ package snaypertihcreator.mineralslimes;
 import guideme.Guide;
 import guideme.compiler.TagCompiler;
 import guideme.scene.element.SceneElementTagCompiler;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import net.neoforged.neoforge.data.event.GatherDataEvent;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -16,12 +11,10 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;
 import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
@@ -37,13 +30,6 @@ import snaypertihcreator.mineralslimes.common.recipes.ModRecipes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 import snaypertihcreator.mineralslimes.datagen.*;
-import snaypertihcreator.mineralslimes.datagen.lang.ModEnLangProvider;
-import snaypertihcreator.mineralslimes.datagen.tags.ModBlockTagsProvider;
-import snaypertihcreator.mineralslimes.datagen.tags.ModEntityTagsProvider;
-import snaypertihcreator.mineralslimes.datagen.tags.ModItemTagsProvider;
-import snaypertihcreator.mineralslimes.datagen.lang.ModRuLangProvider;
-
-import java.util.concurrent.CompletableFuture;
 
 @Mod(MineralSlimes.MODID)
 public class MineralSlimes {
@@ -64,7 +50,6 @@ public class MineralSlimes {
         ModRecipes.SERIALIZERS.register(modEventBus);
 				ModEffects.register(modEventBus);
         NeoForge.EVENT_BUS.register(this);
-        modEventBus.addListener(this::gatherData);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         Guide.builder(GUIDE_ID).folder("slimewiki")
@@ -77,30 +62,4 @@ public class MineralSlimes {
     public static @NotNull ResourceLocation modLoc(String path) {
         return ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
-
-    private void gatherData(@NotNull GatherDataEvent event) {
-        DataGenerator generator = event.getGenerator();
-        PackOutput output = generator.getPackOutput();
-        ExistingFileHelper helper = event.getExistingFileHelper();
-        CompletableFuture<HolderLookup.Provider> provider = event.getLookupProvider();
-        boolean includeClient = event.includeClient();
-
-        generator.addProvider(includeClient, new ModItemModelProvider(output, helper));
-        generator.addProvider(includeClient, new ModEnLangProvider(output));
-        generator.addProvider(includeClient, new ModRuLangProvider(output));
-        generator.addProvider(includeClient, new ModSlimeAnimationProvider(output));
-        generator.addProvider(includeClient, new ModAnimationsSearch(output));
-
-        boolean includeServer = event.includeServer();
-        ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, provider, helper);
-        generator.addProvider(includeServer, blockTags);
-        generator.addProvider(includeServer, new ModItemTagsProvider(output, provider, blockTags.contentsGetter(), helper));
-        generator.addProvider(includeServer, new ModEntityTagsProvider(output, provider, helper));
-        generator.addProvider(includeServer, new ModRecipeProvider(output, provider));
-        generator.addProvider(includeServer, new ModLootTableProvider(output, provider));
-
-    }
-
-    @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event) {}
 }

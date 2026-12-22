@@ -1,0 +1,48 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.tubby_ears",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 3,
+        "visible_bounds_height": 2.5,
+        "visible_bounds_offset": [0, 0.75, 0]
+      },
+      "bones": [
+        {
+          "name": "ears",
+          "pivot": [0, 0, 0],
+          "rotation": [0, 180, 0],
+          "cubes": [
+            {
+              "origin": [1.49, 11, 0.5],
+              "size": [5, 6, 3],
+              "uv": {
+                "north": {"uv": [33, 16], "uv_size": [-5, 6]},
+                "east":  {"uv": [28, 30], "uv_size": [3, 6]},
+                "south": {"uv": [33, 23], "uv_size": [-5, 6]},
+                "west":  {"uv": [31, 30], "uv_size": [-3, 6]},
+                "up":    {"uv": [34, 19], "uv_size": [5, -3]},
+                "down":  {"uv": [34, 19], "uv_size": [5, -3]}
+              }
+            },
+            {
+              "origin": [-6.49, 11, 0.5],
+              "size": [5, 6, 3],
+              "uv": {
+                "north": {"uv": [28, 16], "uv_size": [5, 6]},
+                "east":  {"uv": [28, 30], "uv_size": [3, 6]},
+                "south": {"uv": [28, 23], "uv_size": [5, 6]},
+                "west":  {"uv": [31, 30], "uv_size": [-3, 6]},
+                "up":    {"uv": [39, 19], "uv_size": [-5, -3]},
+                "down":  {"uv": [39, 19], "uv_size": [-5, -3]}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
