@@ -99,7 +99,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
             if (hasReceiverFor(type)) return true;
         }
 
-				if (ctx.getEntity() instanceof Spider && ctx.upgrades().has(ModUpgradeTypes.STRONG_VACUUMING) && !ctx.upgrades().has(ModUpgradeTypes.SAFE_VACUUMING)) return true;
+				if (ctx.getEntity() instanceof Spider && ctx.upgrades().has(ModUpgradeTypes.STRONG_VACUUMING) && !ctx.upgrades().has(ModUpgradeTypes.SAFE_VACUUMING) && !ctx.upgrades().has(ModUpgradeTypes.EVERY_VACUUMING)) return true;
         return false;
     }
 

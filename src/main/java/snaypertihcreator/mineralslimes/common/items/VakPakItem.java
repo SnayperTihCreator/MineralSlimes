@@ -205,7 +205,11 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 eyePos = player.getEyePosition();
         for (Entity entity : findTargetsInCone(level, player)) {
-            pullEntityTowardsPlayer(entity, eyePos);
+								var ctx = new EntityVacuumContext(player, level, entity, upgrades);
+if (!inventory.canVacuumEntity(ctx)) continue;
+
+pullEntityTowardsPlayer(entity, eyePos);
+
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
             if (entity instanceof LivingEntity living)
@@ -215,8 +219,7 @@ public final class VakPakItem extends Item implements GeoItem {
 				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 5, 0, false, false, false));;
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
 
-				    if (entity instanceof Spider && upgrades.level(ModUpgradeTypes.STRONG_VACUUMING) == 1 && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
-            var ctx = new EntityVacuumContext(player, level, entity, upgrades);
+				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING) && !upgrades.has(ModUpgradeTypes.EVERY_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             if (inventory.canVacuumEntity(ctx))
                 if (inventory.tryVacuumEntity(ctx)) changed = true;
         }
