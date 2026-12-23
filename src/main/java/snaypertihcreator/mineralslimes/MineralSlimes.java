@@ -18,6 +18,7 @@ import net.neoforged.fml.ModContainer;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.blockentity.ModBlockEntity;
 import snaypertihcreator.mineralslimes.common.blocks.ModBlocks;
+import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.fence.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
@@ -28,7 +29,6 @@ import snaypertihcreator.mineralslimes.common.entity.ModEntities;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.recipes.ModRecipes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
-import snaypertihcreator.mineralslimes.common.effect.ModEffects;
 
 
 @Mod(MineralSlimes.MODID)
@@ -40,6 +40,7 @@ public class MineralSlimes {
     public MineralSlimes(IEventBus modEventBus, @NotNull ModContainer modContainer) {
         ModDataComponents.COMPONENTS.register(modEventBus);
         ModUpgradeTypes.UPGRADE_TYPES.register(modEventBus);
+        ModEffects.MOB_EFFECTS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModPartTypes.FENCE_PART_TYPE.register(modEventBus);
@@ -48,7 +49,6 @@ public class MineralSlimes {
         ModSlimes.SLIME_TYPE.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModRecipes.SERIALIZERS.register(modEventBus);
-				ModEffects.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         Guide.builder(GUIDE_ID).folder("slimewiki")

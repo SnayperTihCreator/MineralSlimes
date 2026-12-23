@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import snaypertihcreator.mineralslimes.common.ModTags;
-import snaypertihcreator.mineralslimes.common.effect.ModEffects;
+import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.EntityVacuumContext;
 
@@ -160,7 +160,7 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     });
     if (spawned == null || !level.addFreshEntity(spawned)) return false;
 		if (spawned instanceof LivingEntity target) {
-				target.addEffect(new MobEffectInstance(ModEffects.DIZZY, 60, 0, false, false, false));
+				target.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 60, 0, false, false, false));
     }
 
     group.pop();

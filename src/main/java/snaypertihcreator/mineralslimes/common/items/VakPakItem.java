@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
 import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
-import snaypertihcreator.mineralslimes.common.effect.ModEffects;
+import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
 import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
@@ -208,8 +208,11 @@ public final class VakPakItem extends Item implements GeoItem {
             pullEntityTowardsPlayer(entity, eyePos);
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
+            if (entity instanceof LivingEntity living)
+                living.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 10, 0, true, false, false));
+
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
-				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.DIZZY, 5, 0, false, false, false));;
+				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 5, 0, false, false, false));;
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
 
 				    if (entity instanceof Spider && upgrades.level(ModUpgradeTypes.STRONG_VACUUMING) == 1 && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
