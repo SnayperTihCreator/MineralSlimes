@@ -217,9 +217,8 @@ public final class VakPakItem extends Item implements GeoItem {
 
 				    if (entity instanceof Spider && upgrades.level(ModUpgradeTypes.STRONG_VACUUMING) == 1 && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             var ctx = new EntityVacuumContext(player, level, entity, upgrades);
-            if (inventory.canVacuumEntity(ctx)) {
+            if (inventory.canVacuumEntity(ctx))
                 if (inventory.tryVacuumEntity(ctx)) changed = true;
-            }
         }
 
         if (changed) INVENTORY.set(stack, inventory);

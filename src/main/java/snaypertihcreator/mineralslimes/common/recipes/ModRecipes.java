@@ -16,8 +16,8 @@ public final class ModRecipes {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MineralSlimes.MODID);
 
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<VakPakUpgradeRecipe>>
-            VAKPAK_UPGRADE_SERIALIZER = SERIALIZERS.register(
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<VakPakUpgradeRecipe>> VAKPAK_UPGRADE_SERIALIZER =
+            SERIALIZERS.register(
             "vakpak_upgrade",
             () -> new RecipeSerializer<>() {
                 @Override

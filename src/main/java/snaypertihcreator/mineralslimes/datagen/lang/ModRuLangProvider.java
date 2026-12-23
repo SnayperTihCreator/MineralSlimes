@@ -15,6 +15,7 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEmpty;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.compat.jei.VakPakUpgradeCategory;
 import snaypertihcreator.mineralslimes.datagen.extra.CustomLangProvider;
 
 public class ModRuLangProvider extends CustomLangProvider {
@@ -83,8 +84,6 @@ public class ModRuLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Слаймы");
         add(SlimeContextTag.LIKE_FOODS_NONE, "Нет");
 
-				add("effect.mineralslimes.dizzy", "Головокружение");
-
 				add("advancement.mineralslimes.root.title", "Mineral Slimes");
 				add("advancement.mineralslimes.root.description", "Твоё собственное ранчо!");
 				add("advancement.mineralslimes.unsafe_spider.title", "Техника безопасности? Не слышал");
@@ -92,6 +91,7 @@ public class ModRuLangProvider extends CustomLangProvider {
 				add("advancement.mineralslimes.safe_upgrade.title", "Техника безопаности? Это моё второе имя!");
 				add("advancement.mineralslimes.safe_upgrade.description", "Установите безопасное улучшение на Вак-Пак");
 
+        add(VakPakUpgradeCategory.TITLE, "Улучшение ВакПака");
 
     }
 }

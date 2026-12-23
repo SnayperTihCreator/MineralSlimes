@@ -15,6 +15,8 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEmpty;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
+import snaypertihcreator.mineralslimes.compat.jei.MineralSlimesJeiPlugin;
+import snaypertihcreator.mineralslimes.compat.jei.VakPakUpgradeCategory;
 import snaypertihcreator.mineralslimes.datagen.extra.CustomLangProvider;
 
 public class ModEnLangProvider extends CustomLangProvider {
@@ -82,7 +84,6 @@ public class ModEnLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Slimes");
         add(SlimeContextTag.LIKE_FOODS_NONE, "None");
 
-				add("effect.mineralslimes.dizzy", "Dizzy");
 
 				add("advancement.mineralslimes.root.title", "Mineral Slimes");
 				add("advancement.mineralslimes.root.description", "Your own ranch!");
@@ -91,5 +92,6 @@ add("advancement.mineralslimes.unsafe_spider.description", "Kill spider with Vak
 add("advancement.mineralslimes.safe_upgrade.title", "Safety? It's my middle name");
 add("advancement.mineralslimes.safe_upgrade.description", "Install the safe vacuuming upgrade on the Vak-Pak");
 
+        add(VakPakUpgradeCategory.TITLE, "VakPak Upgrades");
     }
 }
