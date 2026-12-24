@@ -50,6 +50,7 @@ runs {
 
         modSource project.sourceSets.main
         modSource project(":mineralslimeexternal").sourceSets.main
+        modSource project(":mineralslimeplayervacuuming").sourceSets.main
 
         jvmArgument '-Dfile.encoding=UTF-8'
         jvmArgument '-Dstdout.encoding=UTF-8'
@@ -95,6 +96,7 @@ dependencies {
     implementation "maven.modrinth:guideme:${guideme_version}"
 
     localRuntime project(':mineralslimeexternal')
+    localRuntime project(':mineralslimeplayervacuuming')
 
      compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
      compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
@@ -153,6 +155,7 @@ tasks.withType(JavaCompile).configureEach {
 tasks.configureEach { task ->
     if (task.name in ['runClient', 'runServer']) {
         task.dependsOn ':mineralslimeexternal:classes'
+        task.dependsOn ':mineralslimeplayervacuuming:classes'
     }
 }
 

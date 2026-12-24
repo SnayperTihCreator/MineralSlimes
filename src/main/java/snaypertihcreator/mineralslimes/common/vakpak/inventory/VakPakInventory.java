@@ -1,16 +1,27 @@
 package snaypertihcreator.mineralslimes.common.vakpak.inventory;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
+
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.monster.Spider;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.BlockVacuumContext;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.EntityVacuumContext;
-
-import java.util.*;
 
 public final class VakPakInventory implements InventoryLikes.VakPakInventoryMutable{
     public static final int MIN_SLOTS = 4;
@@ -74,6 +85,8 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
     }
 
     public boolean canVacuumEntity(EntityVacuumContext ctx) {
+				if (ctx.getEntity() instanceof Slime entitySlime && entitySlime.getSize() > 2 && !ctx.upgrades().has(ModUpgradeTypes.STRONG_VACUUMING)) return false;
+				if (!ctx.upgrades().has(ModUpgradeTypes.STRONG_VACUUMING) && ctx.getEntity() instanceof Spider) return false;
         for (VakPakSlotType type : VakPakSlotType.allTypes())
             if (type.asEntity().canHandleDirect(ctx)) return true;
 
@@ -85,11 +98,13 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
             if (!type.canCreateWith(ctx.upgrades())) continue;
             if (hasReceiverFor(type)) return true;
         }
+
+				if (ctx.getEntity() instanceof Spider && ctx.upgrades().has(ModUpgradeTypes.STRONG_VACUUMING) && !ctx.upgrades().has(ModUpgradeTypes.SAFE_VACUUMING) && !ctx.upgrades().has(ModUpgradeTypes.EVERY_VACUUMING)) return true;
         return false;
     }
 
     public boolean tryVacuumEntity(@NotNull EntityVacuumContext ctx) {
-        for (VakPakSlotType type : VakPakSlotType.allTypes())
+       for (VakPakSlotType type : VakPakSlotType.allTypes())
             if (type.asEntity().tryHandleDirect(ctx)) return true;
 
         for (VakPakSlot slot : slots) {

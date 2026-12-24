@@ -63,6 +63,10 @@ public class ModRuLangProvider extends CustomLangProvider {
                 case "world_harvest" -> "Сбор в мире";
                 case "pulse_wave"   -> "Импульсная волна";
                 case "loot_mul"     -> "Множитель добычи";
+								case "strong_vacuuming" -> "Сильный всос";
+								case "safe_vacuuming"   -> "Безопасный всос";
+								case "every_vacuuming"	-> "Всос любого";
+
                 default -> "Неизвестно";
             });
         }
@@ -79,6 +83,13 @@ public class ModRuLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.PLORT_TAB.get().getDisplayName(), "Плорты");
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Слаймы");
         add(SlimeContextTag.LIKE_FOODS_NONE, "Нет");
+
+				add("advancement.mineralslimes.root.title", "Mineral Slimes");
+				add("advancement.mineralslimes.root.description", "Твоё собственное ранчо!");
+				add("advancement.mineralslimes.unsafe_spider.title", "Техника безопасности? Не слышал");
+				add("advancement.mineralslimes.unsafe_spider.description", "Убейте паука Вак-Паком с 'Сильным Всосом'");
+				add("advancement.mineralslimes.safe_upgrade.title", "Техника безопаности? Это моё второе имя!");
+				add("advancement.mineralslimes.safe_upgrade.description", "Установите безопасное улучшение на Вак-Пак");
 
         add(VakPakUpgradeCategory.TITLE, "Улучшение ВакПака");
 
