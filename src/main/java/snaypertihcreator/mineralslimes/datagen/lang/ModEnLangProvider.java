@@ -15,7 +15,6 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEmpty;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
 import snaypertihcreator.mineralslimes.common.slime.Diet;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
-import snaypertihcreator.mineralslimes.compat.jei.MineralSlimesJeiPlugin;
 import snaypertihcreator.mineralslimes.compat.jei.VakPakUpgradeCategory;
 import snaypertihcreator.mineralslimes.datagen.extra.CustomLangProvider;
 
@@ -56,17 +55,17 @@ public class ModEnLangProvider extends CustomLangProvider {
         add(VakPakSlotWater.DISPLAY_NAME, "Water (%s/%s)");
         add(LangKeys.ShiftInfo, "Press Shift for detailed info");
 
-        for (var holder: ModUpgradeTypes.all()){
-            addUpgrade(holder.displayName(), holder.levelName(0), switch (holder.id().getPath()){
-                case "slot_stack"   -> "Slot Stack";
-                case "slot_count"   -> "Slot Count";
-                case "liquid_slot"  -> "Liquid Slot";
+        for (var holder : ModUpgradeTypes.all()) {
+            addUpgrade(holder.displayName(), holder.levelName(0), switch (holder.id().getPath()) {
+                case "slot_stack" -> "Slot Stack";
+                case "slot_count" -> "Slot Count";
+                case "liquid_slot" -> "Liquid Slot";
                 case "world_harvest" -> "World Harvest";
-                case "pulse_wave"   -> "Pulse Wave";
-                case "loot_mul"     -> "Loot Multiplier";
-								case "strong_vacuuming" -> "Strong Vacuuming";
-								case "safe_vacuuming"		-> "Safe Vacuuming";
-								case "every_vacuuming"	-> "Every Vacuuming";
+                case "pulse_wave" -> "Pulse Wave";
+                case "loot_mul" -> "Loot Multiplier";
+                case "strong_vacuuming" -> "Strong Vacuuming";
+                case "safe_vacuuming" -> "Safe Vacuuming";
+                case "every_vacuuming" -> "Every Vacuuming";
                 default -> "Unknown";
             });
         }
@@ -85,12 +84,12 @@ public class ModEnLangProvider extends CustomLangProvider {
         add(SlimeContextTag.LIKE_FOODS_NONE, "None");
 
 
-				add("advancement.mineralslimes.root.title", "Mineral Slimes");
-				add("advancement.mineralslimes.root.description", "Your own ranch!");
-				add("advancement.mineralslimes.unsafe_spider.title", "Safety? Never heard of it");
-add("advancement.mineralslimes.unsafe_spider.description", "Kill spider with Vak-Pak while vacuuming it with 'Strong Vacuuming'");
-add("advancement.mineralslimes.safe_upgrade.title", "Safety? It's my middle name");
-add("advancement.mineralslimes.safe_upgrade.description", "Install the safe vacuuming upgrade on the Vak-Pak");
+        add(LangKeys.AdvancementRootTitle, "Mineral Slimes");
+        add(LangKeys.AdvancementRootDesc, "Your own ranch!");
+        add(LangKeys.AdvancementUnsafeSpTitle, "Safety? Never heard of it");
+        add(LangKeys.AdvancementUnsafeSpDesc, "Kill spider with Vak-Pak while vacuuming it with 'Strong Vacuuming'");
+        add(LangKeys.AdvancementSafeUpTitle, "Safety? It's my middle name");
+        add(LangKeys.AdvancementSafeUpDesc, "Install the safe vacuuming upgrade on the Vak-Pak");
 
         add(VakPakUpgradeCategory.TITLE, "VakPak Upgrades");
     }

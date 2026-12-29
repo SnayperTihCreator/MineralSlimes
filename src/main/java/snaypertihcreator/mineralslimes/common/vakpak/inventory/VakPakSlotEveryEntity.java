@@ -38,13 +38,15 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     public static final VakPakSlotType.EntitySlotFactory FACTORY = new VakPakSlotType.EntitySlotFactory() {
         @Override
         public boolean canCreate(@NotNull EntityVacuumContext ctx) {
-            return (ctx.getEntity() instanceof LivingEntity) && (ctx.getPlayer().isShiftKeyDown() ? true : !(ctx.getEntity() instanceof Spider || ctx.getEntity() instanceof Slime || ctx.getEntity().getType().is(ModTags.Entities.VAKED)));
+            return (ctx.getEntity() instanceof LivingEntity) &&
+                    (ctx.getPlayer().isShiftKeyDown() ||
+                            !(ctx.getEntity() instanceof Spider || ctx.getEntity() instanceof Slime || ctx.getEntity().getType().is(ModTags.Entities.VAKED)));
         }
 
         @Override
         public @Nullable VakPakSlot create(@NotNull EntityVacuumContext ctx) {
             VakPakSlotEveryEntity slot = new VakPakSlotEveryEntity();
-            slot.insertSplit(VakPakUtil.EntitySplitter.split(ctx.getEntity()), capacity(ctx.upgrades()));
+            if (!slot.insertSplit(VakPakUtil.EntitySplitter.split(ctx.getEntity()), capacity(ctx.upgrades()))) return null;
             ctx.getEntity().discard();
             return slot;
         }
@@ -57,7 +59,7 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
         this(List.of());
     }
 
-     public VakPakSlotEveryEntity(List<VakPakUtil.EntityGroup> groups) {
+    public VakPakSlotEveryEntity(List<VakPakUtil.EntityGroup> groups) {
         this.groups = new ArrayList<>(groups);
         this.groups.removeIf(VakPakUtil.EntityGroup::isEmpty);
 
@@ -80,7 +82,6 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     }
 
 
-
     @Nullable
     public EntityType<?> entityType() {
         if (typeId == null) return null;
@@ -94,7 +95,7 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
     }
 
     public static int capacity(@Nullable UpgradesLikes.VakPakUpgradesView upgrades) {
-				return VakPakUtil.getCapacity(upgrades);
+        return VakPakUtil.getCapacity(upgrades);
     }
 
 
@@ -105,8 +106,11 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
         return typeId == null || typeId.equals(EntityType.getKey(ctx.getEntity().getType()));
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean insertSplit(VakPakUtil.EntitySplitter.Split s, int capacity) {
         if (count() >= capacity) return false;
+        if (s.typeId() == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(s.typeId())) return false;
+        if (capacity <= 0 || count() >= capacity) return false;
         if (typeId != null && !typeId.equals(s.typeId())) return false;
 
         for (VakPakUtil.EntityGroup g : groups) {
@@ -139,53 +143,68 @@ public final class VakPakSlotEveryEntity extends VakPakSlot {
 
     @Override
     public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-    if (groups.isEmpty()) return false;
+        if (groups.isEmpty()) return false;
 
-    int idx = groups.size() - 1;
-    VakPakUtil.EntityGroup group = groups.get(idx);
-    if (group.isEmpty()) {
-        groups.remove(idx);
-        syncType();
-        return false;
+        int idx = groups.size() - 1;
+        VakPakUtil.EntityGroup group = groups.get(idx);
+        if (group.isEmpty()) {
+            groups.remove(idx);
+            syncType();
+            return false;
+        }
+
+        CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
+        Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
+            e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
+            e.setDeltaMovement(shootVec);
+            e.resetFallDistance();
+            e.hasImpulse = true;
+            e.hurtMarked = true;
+            return e;
+        });
+        if (spawned == null || !level.addFreshEntity(spawned)) return false;
+        if (spawned instanceof LivingEntity target) {
+            target.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 60, 0, false, false, false));
+        }
+
+        group.pop();
+        if (group.isEmpty()) {
+            groups.remove(idx);
+            syncType();
+        }
+        return true;
     }
 
-    CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
-    Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
-        e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
-        e.setDeltaMovement(shootVec);
-        e.resetFallDistance();
-        e.hasImpulse = true;
-        e.hurtMarked = true;
-        return e;
-    });
-    if (spawned == null || !level.addFreshEntity(spawned)) return false;
-		if (spawned instanceof LivingEntity target) {
-				target.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 60, 0, false, false, false));
-    }
-
-    group.pop();
-    if (group.isEmpty()) {
-        groups.remove(idx);
-        syncType();
-    }
-    return true;
-}
     @Override
     public boolean canAcceptNewSlot(VakPakSlotType newType) {
-				return isEmpty() && newType == getType();
+        return isEmpty() && newType == getType();
     }
 
 
-    @Override public VakPakSlotType getType() { return VakPakSlotType.EVERYENTITY; }
-    @Override public boolean isEmpty() { return groups.isEmpty(); }
-    @Override public boolean canBeReplaced() { return isEmpty(); }
+    @Override
+    public VakPakSlotType getType() {
+        return VakPakSlotType.EVERYENTITY;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return groups.isEmpty();
+    }
+
+    @Override
+    public boolean canBeReplaced() {
+        return isEmpty();
+    }
+
     @Contract(" -> new")
     @Override
     public @NotNull VakPakSlot copy() {
         return new VakPakSlotEveryEntity(groups.stream().map(VakPakUtil.EntityGroup::copy).toList());
     }
 
-    public @NotNull @Unmodifiable  List<VakPakUtil.EntityGroup> groups() { return groups.stream().map(VakPakUtil.EntityGroup::copy).toList(); }
+    public @NotNull @Unmodifiable List<VakPakUtil.EntityGroup> groups() {
+        return groups.stream().map(VakPakUtil.EntityGroup::copy).toList();
+    }
 
     public int count() {
         int sum = 0;

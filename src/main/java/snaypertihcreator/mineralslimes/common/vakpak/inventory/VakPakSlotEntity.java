@@ -102,6 +102,7 @@ public final class VakPakSlotEntity extends VakPakSlot {
         return typeId == null || typeId.equals(EntityType.getKey(ctx.getEntity().getType()));
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean insertSplit(VakPakUtil.EntitySplitter.@NotNull Split s, int capacity) {
         if (s.typeId() == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(s.typeId())) return false;
         if (capacity <= 0 || count() >= capacity) return false;

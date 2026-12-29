@@ -35,8 +35,8 @@ public final class VakPakSlotType {
     public interface EntitySlotFactory {
         boolean canCreate(EntityVacuumContext ctx);
         @Nullable VakPakSlot create(EntityVacuumContext ctx);
-        @SuppressWarnings("unused") default boolean tryHandleDirect(EntityVacuumContext ctx) { return false; }
-        @SuppressWarnings("unused") default boolean canHandleDirect(EntityVacuumContext ctx) { return false; }
+        default boolean tryHandleDirect(EntityVacuumContext ctx) { return false; }
+        default boolean canHandleDirect(EntityVacuumContext ctx) { return false; }
     }
 
     public static final EntitySlotFactory ENTITY_UNDEFINE = new EntitySlotFactory() {
@@ -48,8 +48,8 @@ public final class VakPakSlotType {
         @SuppressWarnings("BooleanMethodIsAlwaysInverted")
         boolean canCreate(BlockState state, UpgradesLikes.VakPakUpgradesView upgrades);
         @Nullable VakPakSlot create(BlockVacuumContext context);
-        @SuppressWarnings("unused") default boolean tryHandleDirect(BlockVacuumContext ctx) { return false; }
-        @SuppressWarnings("unused") default boolean canHandleDirect(BlockVacuumContext ctx) { return false; }
+        default boolean tryHandleDirect(BlockVacuumContext ctx) { return false; }
+        default boolean canHandleDirect(BlockVacuumContext ctx) { return false; }
     }
 
     public static final BlockSlotFactory BLOCK_UNDEFINE = new BlockSlotFactory() {

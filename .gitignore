@@ -43,4 +43,4 @@ repo/
 src/generated/*
 test
 
-/mineralslimeexternal/runs/
+**/runs/

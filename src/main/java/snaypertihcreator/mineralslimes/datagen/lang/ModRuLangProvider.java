@@ -55,17 +55,17 @@ public class ModRuLangProvider extends CustomLangProvider {
         add(VakPakSlotWater.DISPLAY_NAME, "Вода (%s/%s)");
         add(LangKeys.ShiftInfo, "Нажмите Shift для подробной информации");
 
-        for (var holder: ModUpgradeTypes.all()){
-            addUpgrade(holder.displayName(), holder.levelName(0), switch (holder.id().getPath()){
-                case "slot_stack"   -> "Стак слотов";
-                case "slot_count"   -> "Количество слотов";
-                case "liquid_slot"  -> "Слот для жидкости";
+        for (var holder : ModUpgradeTypes.all()) {
+            addUpgrade(holder.displayName(), holder.levelName(0), switch (holder.id().getPath()) {
+                case "slot_stack" -> "Стак слотов";
+                case "slot_count" -> "Количество слотов";
+                case "liquid_slot" -> "Слот для жидкости";
                 case "world_harvest" -> "Сбор в мире";
-                case "pulse_wave"   -> "Импульсная волна";
-                case "loot_mul"     -> "Множитель добычи";
-								case "strong_vacuuming" -> "Сильный всос";
-								case "safe_vacuuming"   -> "Безопасный всос";
-								case "every_vacuuming"	-> "Всос любого";
+                case "pulse_wave" -> "Импульсная волна";
+                case "loot_mul" -> "Множитель добычи";
+                case "strong_vacuuming" -> "Сильный всос";
+                case "safe_vacuuming" -> "Безопасный всос";
+                case "every_vacuuming" -> "Всос любого";
 
                 default -> "Неизвестно";
             });
@@ -84,12 +84,12 @@ public class ModRuLangProvider extends CustomLangProvider {
         add(ModCreativeTabs.SLIMES_TAB.get().getDisplayName(), "Слаймы");
         add(SlimeContextTag.LIKE_FOODS_NONE, "Нет");
 
-				add("advancement.mineralslimes.root.title", "Mineral Slimes");
-				add("advancement.mineralslimes.root.description", "Твоё собственное ранчо!");
-				add("advancement.mineralslimes.unsafe_spider.title", "Техника безопасности? Не слышал");
-				add("advancement.mineralslimes.unsafe_spider.description", "Убейте паука Вак-Паком с 'Сильным Всосом'");
-				add("advancement.mineralslimes.safe_upgrade.title", "Техника безопаности? Это моё второе имя!");
-				add("advancement.mineralslimes.safe_upgrade.description", "Установите безопасное улучшение на Вак-Пак");
+        add(LangKeys.AdvancementRootTitle, "Mineral Slimes");
+        add(LangKeys.AdvancementRootDesc, "Твоё собственное ранчо!");
+        add(LangKeys.AdvancementUnsafeSpTitle, "Техника безопасности? Не слышал");
+        add(LangKeys.AdvancementUnsafeSpDesc, "Убейте паука Вак-Паком с 'Сильным Всосом'");
+        add(LangKeys.AdvancementSafeUpTitle, "Техника безопаности? Это моё второе имя!");
+        add(LangKeys.AdvancementSafeUpDesc, "Установите безопасное улучшение на Вак-Пак");
 
         add(VakPakUpgradeCategory.TITLE, "Улучшение ВакПака");
 

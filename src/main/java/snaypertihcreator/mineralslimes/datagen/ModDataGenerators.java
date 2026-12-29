@@ -42,5 +42,6 @@ public class ModDataGenerators {
         generator.addProvider(includeServer, new ModEntityTagsProvider(output, provider, helper));
         generator.addProvider(includeServer, new ModRecipeProvider(output, provider));
         generator.addProvider(includeServer, new ModLootTableProvider(output, provider));
+        generator.addProvider(includeServer, new ModAdvancementProvider(output, provider, helper));
     }
 }
