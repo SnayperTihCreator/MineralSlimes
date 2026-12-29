@@ -1,0 +1,24 @@
+{
+  "parent": "mineralslimes:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:fermented_spider_eye"
+    },
+    "title": {
+      "translate": "advancement.mineralslimes.unsafe_spider.title"
+    },
+    "description": {
+      "translate": "advancement.mineralslimes.unsafe_spider.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "vacuumed_spider": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
+

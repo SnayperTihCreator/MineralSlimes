@@ -144,6 +144,7 @@ public final class VakPakSlotType {
         return upgrades -> base + upgrades.level(upgrade) * perLevel;
     }
 
+
     public ResourceLocation getId() { return id; }
     public MapCodec<? extends VakPakSlot> getCodec() { return codec.get(); }
 
@@ -197,5 +198,20 @@ public final class VakPakSlotType {
             ModUpgradeTypes.LIQUID_SLOT,
             byUpgrade(ModUpgradeTypes.LIQUID_SLOT),
             VakPakSlotWater::new
+    );
+
+    public static final VakPakSlotType SPIDER = register(
+            modLoc("spider"), () -> VakPakSlotSpider.CODEC,
+            VakPakSlotSpider.FACTORY, BLOCK_UNDEFINE,
+						ModUpgradeTypes.SAFE_VACUUMING,
+						byUpgrade(ModUpgradeTypes.SAFE_VACUUMING),
+            VakPakSlotSpider::new
+    );
+    public static final VakPakSlotType EVERYENTITY = register(
+            modLoc("everyentity"), () -> VakPakSlotEveryEntity.CODEC,
+            VakPakSlotEveryEntity.FACTORY, BLOCK_UNDEFINE,
+						ModUpgradeTypes.EVERY_VACUUMING,
+						byUpgrade(ModUpgradeTypes.EVERY_VACUUMING),
+            VakPakSlotEveryEntity::new
     );
 }

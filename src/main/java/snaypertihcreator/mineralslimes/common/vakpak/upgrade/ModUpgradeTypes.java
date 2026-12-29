@@ -21,6 +21,9 @@ public final class ModUpgradeTypes {
     public static final DeferredUpgradeType WORLD_HARVEST = register("world_harvest", 1);
     public static final DeferredUpgradeType PULSE_WAVE = register("pulse_wave", 1);
     public static final DeferredUpgradeType LOOT_MUL = register("loot_mul", 3);
+    public static final DeferredUpgradeType STRONG_VACUUMING = register("strong_vacuuming", 2);
+    public static final DeferredUpgradeType SAFE_VACUUMING = register("safe_vacuuming", 1);
+		public static final DeferredUpgradeType EVERY_VACUUMING = register("every_vacuuming", 5);
 
     private static @NotNull DeferredUpgradeType register(String name, int maxLevel) {
         return UPGRADE_TYPES.register(name, maxLevel);

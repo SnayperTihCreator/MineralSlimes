@@ -1,0 +1,24 @@
+{
+  "parent": "mineralslimes:unsafe_spider",
+  "display": {
+    "icon": {
+      "id": "mineralslimes:vak_pak"
+    },
+    "title": {
+      "translate": "advancement.mineralslimes.safe_upgrade.title"
+    },
+    "description": {
+      "translate": "advancement.mineralslimes.safe_upgrade.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "crafted_upgrade": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
+

@@ -11,7 +11,9 @@ import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEntity;
+import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotEveryEntity;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotItem;
+import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotSpider;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlotWater;
 
 public final class VakPakSlotRenderers {
@@ -79,6 +81,67 @@ public final class VakPakSlotRenderers {
 
             if (icon.isEmpty()) UtilitySlotRenderers.FALLBACK.render(vakpak, slot, gfx, mc, x, y, size);
             else gfx.renderItem(icon, x, y);
+        }
+    }
+
+    public static final class Spider implements VakPakSlotRenderer{
+        @Override
+        public void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+            if (!(slot instanceof VakPakSlotSpider spiderSlot)) return;
+
+            renderIcon(vakpak, spiderSlot, gfx, mc, x, y, size);
+            renderCount(spiderSlot.count(), gfx, mc, x, y, size);
+        }
+
+        private void renderIcon(ItemStack vakpak, VakPakSlotSpider slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+            EntityType<?> type = slot.entityType();
+
+            ItemStack icon = ItemStack.EMPTY;
+            if (type != null) {
+                var slimeIcon = ModSlimes.iconOf(type);
+                if (slimeIcon.isPresent()) icon = new ItemStack(slimeIcon.get());
+                else {
+                    SpawnEggItem egg = SpawnEggItem.byId(type);
+                    if (egg != null) icon = new ItemStack(egg);
+                }
+            }
+
+						if (icon.isEmpty()) {
+    gfx.blit(VakPakHud.TEXTURE, x, y, 19, 61, size, size, VakPakHud.TEXTURE_SIZE, VakPakHud.TEXTURE_SIZE);
+} else {
+    gfx.renderItem(icon, x, y);
+}
+
+        }
+    }
+public static final class EveryEnity implements VakPakSlotRenderer{
+        @Override
+        public void render(ItemStack vakpak, VakPakSlot slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+            if (!(slot instanceof VakPakSlotEveryEntity everyEntitySlot)) return;
+
+            renderIcon(vakpak, everyEntitySlot, gfx, mc, x, y, size);
+            renderCount(everyEntitySlot.count(), gfx, mc, x, y, size);
+        }
+
+        private void renderIcon(ItemStack vakpak, VakPakSlotEveryEntity slot, GuiGraphics gfx, Minecraft mc, int x, int y, int size) {
+            EntityType<?> type = slot.entityType();
+
+            ItemStack icon = ItemStack.EMPTY;
+            if (type != null) {
+                var slimeIcon = ModSlimes.iconOf(type);
+                if (slimeIcon.isPresent()) icon = new ItemStack(slimeIcon.get());
+                else {
+                    SpawnEggItem egg = SpawnEggItem.byId(type);
+                    if (egg != null) icon = new ItemStack(egg);
+                }
+            }
+
+						if (icon.isEmpty()) {
+    gfx.blit(VakPakHud.TEXTURE, x, y, 37, 43, size, size, VakPakHud.TEXTURE_SIZE, VakPakHud.TEXTURE_SIZE);
+} else {
+    gfx.renderItem(icon, x, y);
+}
+
         }
     }
 

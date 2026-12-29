@@ -17,6 +17,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -28,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.LangKeys;
 import snaypertihcreator.mineralslimes.common.ModDataComponents;
+import snaypertihcreator.mineralslimes.common.advancement.ModAdvancement;
 import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.mutabledata.MutableStackData;
 import snaypertihcreator.mineralslimes.common.mutabledata.StackData;
@@ -35,6 +37,7 @@ import snaypertihcreator.mineralslimes.common.vakpak.inventory.InventoryLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakInventory;
 import snaypertihcreator.mineralslimes.common.vakpak.inventory.VakPakSlot;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.*;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
@@ -45,6 +48,8 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.util.GeckoLibUtil;
+
+import snaypertihcreator.mineralslimes.MineralSlimes;
 
 import java.util.List;
 
@@ -171,6 +176,10 @@ public final class VakPakItem extends Item implements GeoItem {
 
     @Override
     public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slotId, boolean isSelected) {
+
+				if (!level.isClientSide() && level.getGameTime() % 20 == 0 && entity instanceof ServerPlayer serverPlayer && UPGRADES.getOrDefault(stack).has(ModUpgradeTypes.SAFE_VACUUMING)) ModAdvancement.awardAdvancement(serverPlayer, modLoc("safe_spider"));
+
+
         VakPakState vps = STATE.getOrDefault(stack);
         if (vps != VakPakState.NORMAL && vps != VakPakState.USED) {
             long tick = STATE_TICK.getOrDefault(stack);
@@ -196,21 +205,28 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 eyePos = player.getEyePosition();
         for (Entity entity : findTargetsInCone(level, player)) {
-            pullEntityTowardsPlayer(entity, eyePos);
+								var ctx = new EntityVacuumContext(player, level, entity, upgrades);
+if (!inventory.canVacuumEntity(ctx)) continue;
+
+pullEntityTowardsPlayer(entity, eyePos);
+
             if (entity instanceof ItemEntity ie) ie.setPickUpDelay(10);
 
             if (entity instanceof LivingEntity living)
                 living.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 10, 0, true, false, false));
 
             double absorbRadiusSqr = Mth.square(ABSORB_DISTANCE + entity.getBbWidth() * 0.5);
+				    if (entity.getBoundingBox().distanceToSqr(eyePos) < absorbRadiusSqr - 1 && entity instanceof LivingEntity lEntity) lEntity.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 5, 0, false, false, false));;
             if (entity.getBoundingBox().distanceToSqr(eyePos) > absorbRadiusSqr) continue;
-            var ctx = new EntityVacuumContext(player, level, entity, upgrades);
+
+				    if (entity instanceof Spider && upgrades.has(ModUpgradeTypes.STRONG_VACUUMING) && !upgrades.has(ModUpgradeTypes.SAFE_VACUUMING) && !upgrades.has(ModUpgradeTypes.EVERY_VACUUMING)) {entity.discard(); ModAdvancement.awardAdvancement(player, MineralSlimes.modLoc("unsafe_spider")); continue;}
             if (inventory.canVacuumEntity(ctx))
                 if (inventory.tryVacuumEntity(ctx)) changed = true;
         }
 
         if (changed) INVENTORY.set(stack, inventory);
     }
+    
 
     private static boolean vacuumTargetedBlock(Level level, @NotNull Player player, VakPakInventory inventory, VakPakUpgrades upgrades) {
         BlockHitResult hit = (BlockHitResult) player.pick(MAX_DISTANCE, 0.0F, true);
@@ -263,7 +279,6 @@ public final class VakPakItem extends Item implements GeoItem {
 
         Vec3 spawnPos = player.getEyePosition().add(look.scale(0.9)).add(right.scale(0.3)).add(up.scale(-0.25));
         Vec3 shootVec = look.scale(1.5);
-
         if (slot.shoot(level, player, spawnPos, shootVec)) {
             AABB spawnBox = new AABB(spawnPos.x - 1.2, spawnPos.y - 1.2, spawnPos.z - 1.2, spawnPos.x + 1.2, spawnPos.y + 1.2, spawnPos.z + 1.2);
             for (Entity e : level.getEntities((Entity) null, spawnBox, ent -> ent != player && ent.tickCount <= 1))

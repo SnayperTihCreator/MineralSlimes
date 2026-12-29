@@ -6,8 +6,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -17,6 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import snaypertihcreator.mineralslimes.common.ModTags;
+import snaypertihcreator.mineralslimes.common.effects.ModEffects;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.vacuum.EntityVacuumContext;
 
@@ -133,24 +136,38 @@ public final class VakPakSlotEntity extends VakPakSlot {
     }
 
     @Override
-    public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
-        if (groups.isEmpty()) return false;
-        int idx = groups.size() - 1;
-        VakPakUtil.EntityGroup group = groups.get(idx);
+public boolean shoot(Level level, Player player, Vec3 spawnPos, Vec3 shootVec) {
+    if (groups.isEmpty()) return false;
 
-        CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
-        Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
-            e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
-            e.setDeltaMovement(shootVec);
-            return e;
-        });
-        if (spawned == null) return false;
-        if (!level.addFreshEntity(spawned)) return false;
-        group.pop();
-        if (group.isEmpty()) groups.remove(idx);
+    int idx = groups.size() - 1;
+    VakPakUtil.EntityGroup group = groups.get(idx);
+    if (group.isEmpty()) {
+        groups.remove(idx);
         syncType();
-        return true;
+        return false;
     }
+
+    CompoundTag full = VakPakUtil.EntitySplitter.merge(group.template(), group.peekUnique());
+    Entity spawned = EntityType.loadEntityRecursive(full, level, e -> {
+        e.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), player.getXRot());
+        e.setDeltaMovement(shootVec);
+        e.resetFallDistance();
+        e.hasImpulse = true;
+        e.hurtMarked = true;
+        return e;
+    });
+    if (spawned == null || !level.addFreshEntity(spawned)) return false;
+    if (spawned instanceof LivingEntity target) {
+		target.addEffect(new MobEffectInstance(ModEffects.VACUUMING, 60, 0, false, false, false));
+} 
+
+    group.pop();
+    if (group.isEmpty()) {
+        groups.remove(idx);
+        syncType();
+    }
+    return true;
+}
 
     @Override public VakPakSlotType getType() { return VakPakSlotType.ENTITY; }
     @Override public boolean isEmpty() { return groups.isEmpty(); }

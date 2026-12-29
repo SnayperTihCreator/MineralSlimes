@@ -41,4 +41,6 @@ repo/
 
 *.kra
 src/generated/*
+test
+
 /mineralslimeexternal/runs/

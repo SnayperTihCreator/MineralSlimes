@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import snaypertihcreator.mineralslimes.common.items.ModItems;
 import snaypertihcreator.mineralslimes.common.items.VakPakItem;
+import snaypertihcreator.mineralslimes.common.vakpak.upgrade.ModUpgradeTypes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.UpgradesLikes;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgradeType;
 import snaypertihcreator.mineralslimes.common.vakpak.upgrade.VakPakUpgrades;
@@ -104,6 +105,10 @@ public record VakPakUpgradeRecipe(
 
         VakPakUpgrades current = VakPakItem.UPGRADES.getOrDefault(vakpak);
         int currentLevel = current.level(upgrade);
+				
+				if (requirements.isEmpty() && currentLevel > 0 && upgrade.getType().equals(ModUpgradeTypes.STRONG_VACUUMING.getType())) {
+				    return false;
+				}
 
         if (levels != 1) return false;
 
