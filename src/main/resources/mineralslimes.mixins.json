@@ -5,6 +5,8 @@
   "package": "snaypertihcreator.mineralslimes.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "NavigationNodeMixin",
+
     "GuidebookLevelRendererMixin",
     "GuideScreenMixin"
   ],

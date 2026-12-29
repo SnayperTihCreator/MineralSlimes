@@ -80,6 +80,7 @@ runs {
         run 'client'
 
         systemProperty "guideme.${mod_id}.wiki.sources", file("src/main/resources/assets/${mod_id}/slimewiki").absolutePath
+        systemProperty "guideme.${mod_id}.wiki.sources", file("src/generated/resources/assets/${mod_id}/slimewiki").absolutePath
         systemProperty "guideme.${mod_id}.wiki.sourcesNamespace", "${mod_id}"
         systemProperty "guideme.showOnStartup", "${mod_id}:wiki"
     }

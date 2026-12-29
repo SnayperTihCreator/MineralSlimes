@@ -4,6 +4,7 @@ import guideme.Guide;
 import guideme.compiler.TagCompiler;
 import guideme.scene.element.SceneElementTagCompiler;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -36,6 +37,7 @@ public class MineralSlimes {
     public static final String MODID = "mineralslimes";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final ResourceLocation GUIDE_ID = modLoc("wiki");
+    public static final String WIKI_FOLDER = "slimewiki";
 
     public MineralSlimes(IEventBus modEventBus, @NotNull ModContainer modContainer) {
         ModDataComponents.COMPONENTS.register(modEventBus);
@@ -51,7 +53,8 @@ public class MineralSlimes {
         ModRecipes.SERIALIZERS.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
-        Guide.builder(GUIDE_ID).folder("slimewiki")
+        if (FMLEnvironment.dist.isClient())
+            Guide.builder(GUIDE_ID).folder(WIKI_FOLDER)
                 .extension(TagCompiler.EXTENSION_POINT, new SlimeContextTag())
                 .extension(SceneElementTagCompiler.EXTENSION_POINT, new SlimeSceneElement())
                 .build();

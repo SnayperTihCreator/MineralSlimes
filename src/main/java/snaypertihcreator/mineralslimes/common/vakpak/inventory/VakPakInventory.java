@@ -185,8 +185,7 @@ public final class VakPakInventory implements InventoryLikes.VakPakInventoryMuta
         return false;
     }
 
-    @Contract(pure = true)
-    @SuppressWarnings("unused")
+    @Contract(pure = true) @SuppressWarnings("unused")
     public @NotNull @Unmodifiable List<VakPakSlot> slots() { return List.copyOf(slots); }
     public int selectedIndex() { return selected; }
 

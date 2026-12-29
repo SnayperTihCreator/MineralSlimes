@@ -33,6 +33,7 @@ public class ModDataGenerators {
         generator.addProvider(includeClient, new ModRuLangProvider(output));
         generator.addProvider(includeClient, new ModSlimeAnimationProvider(output));
         generator.addProvider(includeClient, new ModAnimationsSearch(output));
+        generator.addProvider(includeClient, new ModWikiProvider(output));
 
         boolean includeServer = event.includeServer();
         ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, provider, helper);
