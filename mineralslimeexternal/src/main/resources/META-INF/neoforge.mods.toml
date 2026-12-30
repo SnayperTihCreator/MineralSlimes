@@ -10,7 +10,7 @@ displayName = "${mod_name}"
 [[dependencies.${mod_id}]]
 modId = "mineralslimes"
 type = "required"
-versionRange = "*"
+versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
 

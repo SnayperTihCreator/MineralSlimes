@@ -8,7 +8,11 @@
     "NavigationNodeMixin",
 
     "GuidebookLevelRendererMixin",
-    "GuideScreenMixin"
+    "GuideScreenMixin",
+
+    "client.LytTableMixin",
+    "client.LytTableRenderMixin",
+    "client.PageCompilerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

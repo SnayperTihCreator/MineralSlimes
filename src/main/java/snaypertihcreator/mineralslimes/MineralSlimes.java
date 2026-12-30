@@ -24,6 +24,8 @@ import snaypertihcreator.mineralslimes.common.entity.ModSlimes;
 import snaypertihcreator.mineralslimes.common.fence.ModPartTypes;
 import snaypertihcreator.mineralslimes.common.guide.SlimeContextTag;
 import snaypertihcreator.mineralslimes.common.guide.SlimeSceneElement;
+import snaypertihcreator.mineralslimes.common.guide.TableBorderedTag;
+import snaypertihcreator.mineralslimes.common.guide.TableBorderlessTag;
 import snaypertihcreator.mineralslimes.common.items.ModCreativeTabs;
 import snaypertihcreator.mineralslimes.common.config.Config;
 import snaypertihcreator.mineralslimes.common.entity.ModEntities;
@@ -56,6 +58,8 @@ public class MineralSlimes {
         if (FMLEnvironment.dist.isClient())
             Guide.builder(GUIDE_ID).folder(WIKI_FOLDER)
                 .extension(TagCompiler.EXTENSION_POINT, new SlimeContextTag())
+                .extension(TagCompiler.EXTENSION_POINT, new TableBorderlessTag())
+                .extension(TagCompiler.EXTENSION_POINT, new TableBorderedTag())
                 .extension(SceneElementTagCompiler.EXTENSION_POINT, new SlimeSceneElement())
                 .build();
     }

@@ -4,11 +4,11 @@ plugins {
     id 'net.neoforged.gradle.userdev'
 }
 
-version = submod_version
-group = submod_group_id
+version = mineralslimeexternal_version
+group = mineralslimeexternal_group_id
 
 base {
-    archivesName = submod_id
+    archivesName = mineralslimeexternal_id
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -38,9 +38,9 @@ tasks.withType(ProcessResources).configureEach {
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
             loader_version_range   : loader_version_range,
-            mod_id                 : submod_id,
-            mod_name               : submod_name,
-            mod_version            : submod_version,
+            mod_id                 : mineralslimeexternal_id,
+            mod_name               : mineralslimeexternal_name,
+            mod_version            : mineralslimeexternal_version,
     ]
     inputs.properties replaceProperties
 

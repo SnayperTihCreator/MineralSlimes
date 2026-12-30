@@ -42,6 +42,14 @@ public class SlimeGuideBuilder extends GuideMeMarkdownBuilder<SlimeGuideBuilder>
                 .append("\" key=\"displayName\" />\n\n"));
     }
 
+    public SlimeGuideBuilder tableBorderless() {
+        return element(sb -> sb.append("<TableBorderless />\n\n"));
+    }
+
+    public SlimeGuideBuilder tableBordered() {
+        return element(sb -> sb.append("<TableBordered />\n\n"));
+    }
+
     public SlimeGuideBuilder slimeDiet(@NotNull ModSlimes.Entry<?> entry) {
         return slimeContext(entry, SlimeContextKey.DIET_FLAGS);
     }
@@ -93,7 +101,7 @@ public class SlimeGuideBuilder extends GuideMeMarkdownBuilder<SlimeGuideBuilder>
         String foodTag = "<SlimeContext id=\"" + id + "\" key=\"likeFoods\" />";
         String dropTag = "<SlimeContext id=\"" + id + "\" key=\"products\" />";
 
-        return table(
+        return tableBorderless().table(
                 List.of("Свойство", "Информация"),
                 List.of(
                         List.of("ID", idTag),
@@ -101,7 +109,7 @@ public class SlimeGuideBuilder extends GuideMeMarkdownBuilder<SlimeGuideBuilder>
                         List.of("Любимая еда", foodTag),
                         List.of("Производит", dropTag)
                 )
-        );
+        ).tableBordered();
     }
 
     public SlimeGuideBuilder slimePlortRecipes(@NotNull ModSlimes.Entry<?> entry) {
